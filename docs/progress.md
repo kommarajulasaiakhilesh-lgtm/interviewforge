@@ -156,3 +156,9 @@ Keep the agreed API-first Java backend and separate Lovable frontend. The first 
 - Voice audio is not uploaded or stored. The browser's speech recognition provider may process microphone input according to browser/provider behavior; InterviewForge backend receives only the reviewed transcript. No external AI scoring was added.
 - Runtime verification: Flyway V14–V17 applied successfully to the local PostgreSQL 18.6 database; Hibernate schema validation passed; `/actuator/health` returned `UP`; frontend `/register` returned HTTP 200 at `http://127.0.0.1:5173/register`. The voice privacy endpoint requires authentication, so the full interview screen still needs an interactive signed-in check. No production hosting provider has been configured.
 - Fixed Spring constructor selection in `CompanyGuidanceService` after the runtime startup check exposed that its test-clock overload prevented automatic constructor injection. `mvn test` passes all 20 tests after the fix.
+
+## Phase 19 interview prompt pool fix — 2026-12-10
+
+- The AI Engineer role shown in the local preview had 12 published MCQs across its mapped topics but zero published `TEXT` prompts. The interview service correctly filters for `TEXT`, so every requested question was unavailable.
+- Added Flyway V18 with five original interview prompts per active topic, including criteria and author-provided follow-ups. This supplies at least five prompts to each role mapped to any active topic.
+- Applied V18 locally and verified the selected AI Engineer role now has 20 published text prompts. The backend remains healthy and the frontend preview remains running on port 5173. `mvn test` passes all 20 tests.
