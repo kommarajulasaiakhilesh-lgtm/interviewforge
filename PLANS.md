@@ -190,6 +190,8 @@ The authenticated preparation-goal API owns this private source metadata. No pag
 - Time, memory, network, filesystem, concurrency, and retention limits are enforced and documented before enabling execution.
 - A non-execution editor/review mode remains available when the runner is unavailable.
 
+The first Phase 20 increment is the Flyway-backed exercise catalog and owner-scoped timed-session API. Source-code submissions and runner integration are not enabled in this increment.
+
 ## Phase 21 acceptance checklist — Goals and reminders
 
 - Learners can set a weekly practice goal and optional interview-date reminders, control notification preferences, and disable reminders.

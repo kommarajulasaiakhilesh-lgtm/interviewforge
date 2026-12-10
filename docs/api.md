@@ -315,3 +315,14 @@ All routes require a bearer token and are scoped to the authenticated learner. V
 - `DELETE /api/v1/mock-interviews/{sessionId}` permanently deletes the owner's session and all its answer/follow-up transcripts. Other users receive `404`.
 
 The existing typed-answer flow remains available as a fallback. Voice answer transcripts are editable in the browser before save and are limited to 10,000 characters; follow-up transcripts are limited to 5,000. Transcript consent timestamps are retained with saved voice answers; audio upload is rejected by absence of any audio endpoint and the database enforces `audio_stored = false`. The UI uses browser speech synthesis to speak prompts where available. V18 seeds five published text interview prompts for each active topic because the interview API deliberately selects `TEXT` prompts, while earlier catalog migrations seeded MCQs only. This provides at least five prompts for every role mapped to an active topic. This feature does not call an AI service or provide semantic voice/emotion scoring. It returns existing deterministic writing cues and author-provided follow-ups as coaching aids.
+
+## Coding practice foundation (Phase 20)
+
+All routes require authentication. V19 adds a seeded challenge catalog, sample-only test-case reads, and owner-scoped timed sessions. Hidden test inputs and expected outputs are never returned from problem detail.
+
+- `GET /api/v1/coding/problems` — list active coding exercises and supported language labels.
+- `GET /api/v1/coding/problems/{slug}` — read a problem statement, I/O format, and sample cases.
+- `POST /api/v1/coding/sessions` — start a timed session with `{ "problemSlug": "two-sum" }`; the deadline is calculated by the backend.
+- `GET /api/v1/coding/sessions/{sessionId}` — read only the authenticated owner's session; after the deadline, its status becomes `EXPIRED`.
+
+This first backend increment does not accept or execute submitted code. The code-runner adapter, submission endpoints, result persistence, and frontend remain future Phase 20 work until an isolated provider is configured and explicitly enabled. The main API process will never execute learner code.

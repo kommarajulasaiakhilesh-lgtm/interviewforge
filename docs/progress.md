@@ -162,3 +162,11 @@ Keep the agreed API-first Java backend and separate Lovable frontend. The first 
 - The AI Engineer role shown in the local preview had 12 published MCQs across its mapped topics but zero published `TEXT` prompts. The interview service correctly filters for `TEXT`, so every requested question was unavailable.
 - Added Flyway V18 with five original interview prompts per active topic, including criteria and author-provided follow-ups. This supplies at least five prompts to each role mapped to any active topic.
 - Applied V18 locally and verified the selected AI Engineer role now has 20 published text prompts. The backend remains healthy and the frontend preview remains running on port 5173. `mvn test` passes all 20 tests.
+
+## Phase 20 — Isolated coding practice foundation (2026-12-10)
+
+- Added the API-first backend foundation for coding challenges: an original seed catalog, sample and hidden test cases, authenticated problem reads, owner-scoped timed sessions, and server-calculated expiration.
+- Hidden test cases are omitted from problem responses. The initial increment does not accept or execute submitted code; all execution remains deferred until an isolated runner is configured and explicitly enabled.
+- Next work: add runner settings outside source code, consent and request bounds, asynchronous sandbox submission/result polling, persisted result summaries, and the Lovable UI after backend completion.
+- `mvn test` passes all 23 tests, including three timed-session tests. Flyway V19 applied locally; Hibernate validates the new schema; seeded catalog query shows three challenges with two sample and one hidden case each; local API health is `UP` and frontend dashboard returns HTTP 200.
+- Phase 20 remains in progress until a restricted runner adapter, submission/result APIs, hidden-test execution, and frontend integration are added.

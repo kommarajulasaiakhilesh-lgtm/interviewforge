@@ -35,3 +35,5 @@ Phase 19 migration V16 adds a `TEXT`/`VOICE` mode and an invariant false `audio_
 Phase 18 completion adds `job_posting_url` and `job_posting_retrieved_on` to `user_profiles` in V17. The fields are owner-scoped with that user's existing target role and job description. Both are null together or set together; changing the selected target role clears the old posting source so it cannot be attributed to a different job.
 
 Phase 19 completion adds V18 interview prompt content: five original published `TEXT` prompts per active topic, with evaluation criteria and follow-ups. This fills the role-based mock-interview pool; the earlier catalog migrations only seeded MCQs, while the interview service selects text prompts.
+
+Phase 20 foundation adds V19 `coding_problems`, `coding_test_cases`, and owner-scoped `coding_sessions`. Sample cases may be returned in problem details; hidden cases stay server-side for a future sandbox adapter. Sessions carry a backend-calculated deadline. No source code is accepted or executed in this initial increment.
