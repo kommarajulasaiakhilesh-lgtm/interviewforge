@@ -307,6 +307,8 @@ export interface MockSessionSummary {
   answeredCount: number;
   startedAt: ISODate;
   completedAt: ISODate | null;
+  mode: "TEXT" | "VOICE";
+  audioStored: false;
 }
 export interface MockPrompt {
   questionId: UUID;
@@ -324,6 +326,11 @@ export interface SubmitMockAnswer {
   questionId: UUID;
   answerText: string;
   selfRating: number;
+  transcriptConsent?: boolean;
+}
+export interface SubmitMockFollowUp {
+  answerText: string;
+  transcriptConsent?: boolean;
 }
 export interface MockAnswerResponse {
   session: MockSessionSummary;
@@ -337,6 +344,10 @@ export interface MockAnswerDetail extends MockPrompt {
   evaluationCriteria: string | null;
   followUpPrompt: string | null;
   feedback: MockAnswerFeedback | null;
+  transcriptConsentAt: ISODate | null;
+  followUpAnswerText: string | null;
+  followUpAnsweredAt: ISODate | null;
+  followUpTranscriptConsentAt: ISODate | null;
 }
 export interface MockAnswerFeedback {
   wordCount: number;
@@ -363,6 +374,15 @@ export interface MockSessionDetail {
   questions: MockAnswerDetail[];
   skillResults: MockSkillResult[];
   assessmentMethod: string;
+  privacyNotice: string;
+}
+export interface MockInterviewPrivacyPolicy {
+  audioUploadAccepted: false;
+  audioStored: false;
+  transcriptConsentRequiredForVoice: boolean;
+  transcriptDeletionAvailable: boolean;
+  typedFallbackAvailable: boolean;
+  notice: string;
 }
 
 export interface ReviewQueueItem {
@@ -384,12 +404,16 @@ export interface PreparationGoal {
   interviewDate: string | null;
   weeklyStudyMinutes: number | null;
   jobDescription: string | null;
+  jobPostingUrl: string | null;
+  jobPostingRetrievedOn: string | null;
 }
 
 export interface JobRequirementEvidenceMap {
   roleId: UUID;
   roleName: string;
   companyName: string;
+  jobPostingUrl: string | null;
+  jobPostingRetrievedOn: string | null;
   requirementCount: number;
   mappedRequirementCount: number;
   unmappedRequirementCount: number;

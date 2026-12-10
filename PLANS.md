@@ -169,10 +169,12 @@ Phases 16–21 extend the stable core with adaptive practice, written-answer coa
 
 ## Phase 18 acceptance checklist — Sourced job and company guidance
 
-- Learners can attach a current job posting link or enter its requirements; imported data retains source URL and retrieval/verification date.
+- Learners can attach a specific job posting link or enter its requirements; the source URL and retrieval date are retained with their selected target role.
 - Company role tracks, employer-authored hiring guidance, and InterviewForge original questions have distinct provenance labels.
 - Stale or inaccessible data is visibly marked; the product does not imply an open vacancy or employer endorsement without evidence.
 - Provider/API terms, refresh policy, attribution, and user privacy behavior are documented.
+
+The authenticated preparation-goal API owns this private source metadata. No page scraping or vacancy-status claims are made.
 
 ## Phase 19 acceptance checklist — Voice mock interviews
 

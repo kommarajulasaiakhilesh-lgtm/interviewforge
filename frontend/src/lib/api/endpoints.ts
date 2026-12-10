@@ -95,10 +95,14 @@ export const readinessApi = {
 };
 
 export const mockApi = {
-  create: (roleId: string, questionCount: number) =>
-    api<T.CreateMockResponse>("/mock-interviews", { method: "POST", body: { roleId, questionCount } }),
+  create: (roleId: string, questionCount: number, mode: "TEXT" | "VOICE" = "TEXT") =>
+    api<T.CreateMockResponse>("/mock-interviews", { method: "POST", body: { roleId, questionCount, mode } }),
   answer: (sessionId: string, b: T.SubmitMockAnswer) =>
     api<T.MockAnswerResponse>(`/mock-interviews/${sessionId}/answers`, { method: "POST", body: b }),
+  followUp: (sessionId: string, questionId: string, b: T.SubmitMockFollowUp) =>
+    api<void>(`/mock-interviews/${sessionId}/questions/${questionId}/follow-up`, { method: "POST", body: b }),
+  privacy: () => api<T.MockInterviewPrivacyPolicy>("/mock-interviews/privacy"),
+  delete: (sessionId: string) => api<void>(`/mock-interviews/${sessionId}`, { method: "DELETE" }),
   get: (sessionId: string) => api<T.MockSessionDetail>(`/mock-interviews/${sessionId}`),
   list: (page = 0, size = 20) => api<T.Page<T.MockSessionSummary>>("/mock-interviews", { query: { page, size } }),
 };

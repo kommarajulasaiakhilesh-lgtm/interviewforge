@@ -1,7 +1,8 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState, type FormEvent } from "react";
 import { Badge, Button, Card, ErrorBox, Loading, Meter, PageHeader, Textarea, difficultyTone } from "@/components/kit";
+import { SpeakPrompt, VoiceTranscriptEditor } from "@/components/VoiceTranscriptEditor";
 import { mockApi } from "@/lib/api/endpoints";
 import type { MockAnswerDetail } from "@/lib/api/types";
 import { humanize, pct } from "@/lib/format";
@@ -14,7 +15,16 @@ export const Route = createFileRoute("/_app/interviews/$sessionId")({
 
 function InterviewPage() {
   const { sessionId } = Route.useParams();
+  const navigate = useNavigate();
+  const qc = useQueryClient();
   const q = useQuery({ queryKey: ["mock", sessionId], queryFn: () => mockApi.get(sessionId) });
+  const remove = useMutation({
+    mutationFn: () => mockApi.delete(sessionId),
+    onSuccess: async () => {
+      await qc.invalidateQueries({ queryKey: ["mock"] });
+      navigate({ to: "/interviews" });
+    },
+  });
   if (q.isLoading) return <Loading />;
   if (q.error) return <ErrorBox error={q.error} onRetry={() => q.refetch()} />;
   if (!q.data) return null;
@@ -25,15 +35,17 @@ function InterviewPage() {
     <>
       <PageHeader
         title={session.roleName}
-        description={`Mock interview · ${session.answeredCount} of ${session.questionCount} answered`}
-        actions={<Link to="/interviews" className="text-sm font-semibold text-primary">All interviews</Link>}
+        description={`${session.mode === "VOICE" ? "Voice" : "Text"} mock interview · ${session.answeredCount} of ${session.questionCount} answered`}
+        actions={<div className="flex items-center gap-4"><Link to="/interviews" className="text-sm font-semibold text-primary">All interviews</Link><Button variant="danger" size="sm" disabled={remove.isPending} onClick={() => { if (window.confirm("Delete this interview and all of its saved transcripts?")) remove.mutate(); }}>{remove.isPending ? "Deleting…" : "Delete interview"}</Button></div>}
       />
+      {remove.error && <div className="mb-4"><ErrorBox error={remove.error} /></div>}
       <Card className="mb-6">
         <div className="flex items-center justify-between gap-3">
           <Badge tone={done ? "success" : "warning"}>{humanize(session.status)}</Badge>
           <span className="text-sm text-muted-foreground">Writing cues are rule-based, not semantic grading. Skill results use your 1–5 self-ratings.</span>
         </div>
         <div className="mt-3"><Meter value={(session.answeredCount / Math.max(1, session.questionCount)) * 100} label="Interview completion" /></div>
+        {session.mode === "VOICE" && <p className="mt-3 text-xs text-muted-foreground">{q.data.privacyNotice}</p>}
       </Card>
 
       {skillResults.length > 0 && (
@@ -63,7 +75,7 @@ function InterviewPage() {
           return visible.map((item) => (
             <li key={item.questionId}>
               {current !== -1 && item === sorted[current] && <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">Prompt {current + 1} of {sorted.length}</p>}
-              <MockQuestion sessionId={sessionId} item={item} />
+              <MockQuestion sessionId={sessionId} mode={session.mode} item={item} />
             </li>
           ));
         })()}
@@ -72,13 +84,20 @@ function InterviewPage() {
   );
 }
 
-function MockQuestion({ sessionId, item }: { sessionId: string; item: MockAnswerDetail }) {
+function MockQuestion({ sessionId, mode, item }: { sessionId: string; mode: "TEXT" | "VOICE"; item: MockAnswerDetail }) {
   const qc = useQueryClient();
   const [text, setText] = useState("");
   const [rating, setRating] = useState<number | null>(null);
+  const [consent, setConsent] = useState(false);
+  const [followUpText, setFollowUpText] = useState("");
+  const [followUpConsent, setFollowUpConsent] = useState(false);
   const answered = !!item.answeredAt;
   const submit = useMutation({
-    mutationFn: () => mockApi.answer(sessionId, { questionId: item.questionId, answerText: text.trim(), selfRating: rating! }),
+    mutationFn: () => mockApi.answer(sessionId, { questionId: item.questionId, answerText: text.trim(), selfRating: rating!, ...(mode === "VOICE" ? { transcriptConsent: consent } : {}) }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["mock"] }),
+  });
+  const submitFollowUp = useMutation({
+    mutationFn: () => mockApi.followUp(sessionId, item.questionId, { answerText: followUpText.trim(), ...(mode === "VOICE" ? { transcriptConsent: followUpConsent } : {}) }),
     onSuccess: () => qc.invalidateQueries({ queryKey: ["mock"] }),
   });
   function onSubmit(e: FormEvent) {
@@ -95,19 +114,43 @@ function MockQuestion({ sessionId, item }: { sessionId: string; item: MockAnswer
         <Badge tone={difficultyTone(item.difficulty)}>{humanize(item.difficulty)}</Badge>
       </div>
       <h3 className="mt-2 text-lg font-bold">{item.title}</h3>
+      {mode === "VOICE" && <div className="mt-2"><SpeakPrompt text={item.questionText} /></div>}
       <p className="mt-1 whitespace-pre-wrap text-sm">{item.questionText}</p>
       {answered ? (
         <>
           <div className="mt-4 rounded-lg bg-muted p-3 text-sm">
             <p className="text-xs font-semibold text-muted-foreground">Your answer · self-rating {item.selfRating}/5</p>
             <p className="mt-1 whitespace-pre-wrap">{item.answerText}</p>
+            {mode === "VOICE" && item.transcriptConsentAt && <p className="mt-2 text-xs text-muted-foreground">Transcript saved with your consent. Audio was not retained.</p>}
           </div>
           {item.feedback && <AnswerCoachPanel feedback={item.feedback} />}
+          {item.followUpPrompt && (
+            <div className="mt-4 rounded-lg border border-primary/20 p-4">
+              <h4 className="font-semibold">Follow-up</h4>
+              {mode === "VOICE" && <div className="mt-2"><SpeakPrompt text={item.followUpPrompt} /></div>}
+              <p className="mt-2 whitespace-pre-wrap text-sm">{item.followUpPrompt}</p>
+              {item.followUpAnsweredAt ? (
+                <div className="mt-3 rounded bg-muted p-3 text-sm">
+                  <p className="text-xs font-semibold text-muted-foreground">Your follow-up answer</p>
+                  <p className="mt-1 whitespace-pre-wrap">{item.followUpAnswerText}</p>
+                  {mode === "VOICE" && <p className="mt-2 text-xs text-muted-foreground">Saved with your transcript consent. Audio was not retained.</p>}
+                </div>
+              ) : (
+                <form className="mt-3 space-y-3" onSubmit={(event) => { event.preventDefault(); submitFollowUp.mutate(); }}>
+                  {mode === "VOICE" ? <VoiceTranscriptEditor id={`fu-${item.questionId}`} value={followUpText} onChange={setFollowUpText} consent={followUpConsent} onConsentChange={setFollowUpConsent} maxLength={5000} /> : (
+                    <Textarea id={`fu-${item.questionId}`} maxLength={5000} value={followUpText} onChange={(event) => setFollowUpText(event.target.value)} placeholder="Your follow-up answer…" />
+                  )}
+                  {submitFollowUp.error && <ErrorBox error={submitFollowUp.error} />}
+                  <Button type="submit" disabled={submitFollowUp.isPending || !followUpText.trim() || (mode === "VOICE" && !followUpConsent)}>{submitFollowUp.isPending ? "Saving…" : "Save follow-up answer"}</Button>
+                </form>
+              )}
+            </div>
+          )}
         </>
       ) : (
         <form onSubmit={onSubmit} className="mt-4 space-y-3">
           <label htmlFor={id} className="text-sm font-semibold">Your answer</label>
-          <Textarea id={id} maxLength={10000} value={text} onChange={(e) => setText(e.target.value)} />
+          {mode === "VOICE" ? <VoiceTranscriptEditor id={id} value={text} onChange={setText} consent={consent} onConsentChange={setConsent} maxLength={10000} /> : <Textarea id={id} maxLength={10000} value={text} onChange={(e) => setText(e.target.value)} />}
           <fieldset>
             <legend className="mb-2 text-sm font-semibold">How well did you answer? (1–5)</legend>
             <div className="flex gap-2">
@@ -120,7 +163,7 @@ function MockQuestion({ sessionId, item }: { sessionId: string; item: MockAnswer
             </div>
           </fieldset>
           {submit.error ? <ErrorBox error={submit.error} /> : null}
-          <Button type="submit" disabled={submit.isPending || !text.trim() || rating === null}>{submit.isPending ? "Saving…" : "Submit answer"}</Button>
+          <Button type="submit" disabled={submit.isPending || !text.trim() || rating === null || (mode === "VOICE" && !consent)}>{submit.isPending ? "Saving…" : "Submit answer"}</Button>
         </form>
       )}
     </Card>

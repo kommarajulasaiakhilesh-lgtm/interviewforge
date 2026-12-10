@@ -66,7 +66,7 @@ function Dashboard() {
                   <Link to="/interviews/$sessionId" params={{ sessionId: m.sessionId }} className="flex items-center justify-between rounded-lg border border-border px-4 py-3 hover:border-primary/50">
                     <div>
                       <p className="text-sm font-semibold">{m.roleName}</p>
-                      <p className="text-xs text-muted-foreground">{fmtDate(m.startedAt)}</p>
+                      <p className="text-xs text-muted-foreground">{humanize(m.mode)} · {fmtDate(m.startedAt)}</p>
                     </div>
                     <Badge tone={m.status === "COMPLETED" ? "success" : "warning"}>{humanize(m.status)}</Badge>
                   </Link>

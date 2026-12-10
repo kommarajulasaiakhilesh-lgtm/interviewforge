@@ -33,6 +33,8 @@ public class UserProfile {
     @Column(name = "interview_date") private LocalDate interviewDate;
     @Column(name = "weekly_study_minutes") private Integer weeklyStudyMinutes;
     @Column(name = "job_description", columnDefinition = "text") private String jobDescription;
+    @Column(name = "job_posting_url", length = 1000) private String jobPostingUrl;
+    @Column(name = "job_posting_retrieved_on") private LocalDate jobPostingRetrievedOn;
 
     protected UserProfile() {
     }
@@ -58,12 +60,24 @@ public class UserProfile {
     public LocalDate getInterviewDate() { return interviewDate; }
     public Integer getWeeklyStudyMinutes() { return weeklyStudyMinutes; }
     public String getJobDescription() { return jobDescription; }
+    public String getJobPostingUrl() { return jobPostingUrl; }
+    public LocalDate getJobPostingRetrievedOn() { return jobPostingRetrievedOn; }
 
-    public void updatePreparation(UUID targetRoleId, LocalDate interviewDate, Integer weeklyStudyMinutes, String jobDescription) {
+    public void updatePreparation(UUID targetRoleId, LocalDate interviewDate, Integer weeklyStudyMinutes, String jobDescription,
+            String jobPostingUrl, LocalDate jobPostingRetrievedOn) {
+        boolean changingExistingRole = this.targetRoleId != null && !java.util.Objects.equals(this.targetRoleId, targetRoleId);
+        if (changingExistingRole) {
+            this.jobPostingUrl = null;
+            this.jobPostingRetrievedOn = null;
+        }
         this.targetRoleId = targetRoleId;
         this.interviewDate = interviewDate;
         this.weeklyStudyMinutes = weeklyStudyMinutes;
         this.jobDescription = jobDescription == null || jobDescription.isBlank() ? null : jobDescription.trim();
+        if (!changingExistingRole) {
+            this.jobPostingUrl = jobPostingUrl == null || jobPostingUrl.isBlank() ? null : jobPostingUrl.trim();
+            this.jobPostingRetrievedOn = this.jobPostingUrl == null ? null : jobPostingRetrievedOn;
+        }
         this.updatedAt = Instant.now();
     }
 

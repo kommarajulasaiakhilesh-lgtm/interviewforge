@@ -82,7 +82,8 @@ public class JobRequirementEvidenceService {
             result.add(new RequirementEvidence(requirement, matchingSkills.isEmpty() ? "NOT_MAPPED" : "MAPPED", matchingSkills));
         }
 
-        return new EvidenceMap(role.getId(), role.getName(), company.getName(), result.size(), mappedCount,
+        return new EvidenceMap(role.getId(), role.getName(), company.getName(), profile.getJobPostingUrl(),
+                profile.getJobPostingRetrievedOn(), result.size(), mappedCount,
                 result.size() - mappedCount, List.copyOf(result),
                 "Transparent phrase matching against the selected role's mapped skills; no AI or external service is used.",
                 "Matches are suggestions, not a complete interpretation of the job description. Practice history shows InterviewForge activity, not proof of professional experience. Review unmapped requirements manually.");

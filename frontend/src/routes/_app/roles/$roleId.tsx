@@ -146,8 +146,10 @@ function RolePage() {
 function MockStarter({ roleId }: { roleId: string }) {
   const navigate = useNavigate();
   const [count, setCount] = useState(5);
+  const [mode, setMode] = useState<"TEXT" | "VOICE">("TEXT");
+  const privacy = useQuery({ queryKey: ["mock", "privacy"], queryFn: mockApi.privacy, enabled: mode === "VOICE" });
   const start = useMutation({
-    mutationFn: () => mockApi.create(roleId, count),
+    mutationFn: () => mockApi.create(roleId, count, mode),
     onSuccess: (r) => navigate({ to: "/interviews/$sessionId", params: { sessionId: r.session.sessionId } }),
   });
   function submit(e: FormEvent) {
@@ -157,13 +159,26 @@ function MockStarter({ roleId }: { roleId: string }) {
   return (
     <Card className="bg-ink text-ink-foreground">
       <h2 className="text-lg font-bold">Mock interview</h2>
-      <p className="mt-1 text-sm text-ink-foreground/70">Written questions for this role. Rate yourself 1–5 after each answer.</p>
+      <p className="mt-1 text-sm text-ink-foreground/70">Role-based questions with optional spoken practice and authored follow-ups.</p>
       <form onSubmit={submit} className="mt-4 space-y-3">
+        <fieldset>
+          <legend className="mb-2 text-sm font-semibold">Interview mode</legend>
+          <div className="grid grid-cols-2 gap-2">
+            {(["TEXT", "VOICE"] as const).map((option) => (
+              <label key={option} className={`cursor-pointer rounded-lg border-2 px-3 py-2 text-center text-sm font-semibold ${mode === option ? "border-accent bg-accent text-accent-foreground" : "border-ink-foreground/30 hover:bg-ink-foreground/10"}`}>
+                <input type="radio" name="mock-mode" value={option} className="sr-only" checked={mode === option} onChange={() => setMode(option)} />
+                {option === "TEXT" ? "Text" : "Voice"}
+              </label>
+            ))}
+          </div>
+        </fieldset>
+        {mode === "VOICE" && privacy.data && <p className="rounded-lg border border-ink-foreground/20 p-3 text-xs text-ink-foreground/75">{privacy.data.notice}</p>}
+        {mode === "VOICE" && privacy.error && <ErrorBox error={privacy.error} />}
         <Field label="Questions (1–20)" htmlFor="mock-count">
           <Input id="mock-count" type="number" min={1} max={20} value={count} onChange={(e) => setCount(Math.max(1, Math.min(20, Number(e.target.value) || 1)))} />
         </Field>
         {start.error ? <ErrorBox error={start.error} /> : null}
-        <Button type="submit" variant="accent" className="w-full" disabled={start.isPending}>{start.isPending ? "Starting…" : "Start interview"}</Button>
+        <Button type="submit" variant="accent" className="w-full" disabled={start.isPending || (mode === "VOICE" && !privacy.data)}>{start.isPending ? "Starting…" : mode === "VOICE" ? "Start voice interview" : "Start text interview"}</Button>
       </form>
     </Card>
   );

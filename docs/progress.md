@@ -147,3 +147,11 @@ Keep the agreed API-first Java backend and separate Lovable frontend. The first 
 - Freshness is derived as recently verified (within 90 days), review due (older), or expired (validity date passed). Employer pages are outbound links; no scraped postings or vacancy availability claims are made.
 - Flyway V15 seeds official career/search/interview links for Amazon, Google, Infosys, Microsoft, and TCS, checked on 2026-10-30. API and schema docs updated.
 - Verification and delivery remain pending: focused JUnit tests, Maven build, git review, commit/push. Local PostgreSQL/backend remain stopped; V14/V15 application should be checked at next startup.
+
+## Phase 18 gap and Phase 19 frontend integration — 2026-12-10
+
+- Phase 18 gap closed: saved preparation goals now retain the job posting URL and the date it was retrieved. Both values must be supplied together; only HTTP(S) URLs and non-future dates are accepted. Changing target roles clears the previous source. The evidence map returns this provenance, and the role page can save a source link and displays freshness context without claiming a live vacancy.
+- Added Flyway V17 and four focused validation/role-change tests. `mvn test` passes all 20 tests; frontend TypeScript check passes.
+- Phase 19 frontend integration: role pages offer text or voice interview mode; voice uses browser speech recognition when available with editable transcript and typed fallback. Users explicitly consent before a reviewed transcript is submitted. Browser speech synthesis can read prompts aloud. Follow-up prompts can be answered, privacy policy is displayed, and users can delete a session and its saved transcripts.
+- Voice audio is not uploaded or stored. The browser's speech recognition provider may process microphone input according to browser/provider behavior; InterviewForge backend receives only the reviewed transcript. No external AI scoring was added.
+- Next verification: run frontend tests/build and apply Flyway through a local backend startup; preview availability depends on the local PostgreSQL service and Windows OneDrive workspace runtime behavior. No production hosting provider has been configured.
