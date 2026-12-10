@@ -8,6 +8,7 @@ import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.UUID;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -19,6 +20,7 @@ public class CompanyGuidanceService {
     private final CompanyRoleRepository roles;
     private final Clock clock;
 
+    @Autowired
     public CompanyGuidanceService(CompanyGuidanceRepository guidance, CompanyRepository companies,
             CompanyRoleRepository roles) {
         this(guidance, companies, roles, Clock.systemUTC());

@@ -16,10 +16,10 @@
 14. Personal experience bank: save private STAR stories from work, projects, education, or volunteering and map them to competencies
 15. Market-aligned practice catalog: AI and machine learning, generative AI, data engineering, cloud platform engineering, cybersecurity, quality engineering, additional original MCQs, and company-associated role-preparation tracks
 
-Phases 1–18 are implemented. Phase 18's job requirement map now also records the source posting URL and retrieval date so users can revisit the source and judge freshness. Phase 19 now includes role-page voice/text selection, browser speech capture with editable transcripts and typed fallback, consent-gated transcript submission, spoken prompts where supported, follow-up answers, privacy disclosures, and interview deletion. The browser may use its speech provider to transcribe audio; InterviewForge sends and stores only the reviewed transcript, never audio. Automated backend and TypeScript checks pass; local Flyway/runtime preview verification remains outstanding. Remaining add-on phases:
+Phases 1–18 are implemented. Phase 18's job requirement map now also records the source posting URL and retrieval date so users can revisit the source and judge freshness. Phase 19 now includes role-page voice/text selection, browser speech capture with editable transcripts and typed fallback, consent-gated transcript submission, spoken prompts where supported, follow-up answers, privacy disclosures, and interview deletion. The browser may use its speech provider to transcribe audio; InterviewForge sends and stores only the reviewed transcript, never audio. Backend tests, TypeScript check, frontend production build, Flyway migrations through V17, schema validation, and local health/registration-page smoke checks pass. Remaining add-on phases:
 
-18. Sourced job and company guidance: implementation complete; local migration/runtime verification remains.
-19. Voice mock interviews: backend and frontend integration complete; local migration/runtime verification remains.
+18. Sourced job and company guidance: implementation and local database migration verified.
+19. Voice mock interviews: backend and frontend integration implemented; local health and frontend smoke checks pass. Authenticated interview flow requires signing in to verify interactively.
 20. Isolated coding practice: timed exercises and test results using a restricted execution service outside the main API.
 21. Goals and reminders: weekly goals, owner-scoped milestones, and opt-in in-app reminders.
 
