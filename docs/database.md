@@ -37,3 +37,5 @@ Phase 18 completion adds `job_posting_url` and `job_posting_retrieved_on` to `us
 Phase 19 completion adds V18 interview prompt content: five original published `TEXT` prompts per active topic, with evaluation criteria and follow-ups. This fills the role-based mock-interview pool; the earlier catalog migrations only seeded MCQs, while the interview service selects text prompts.
 
 Phase 20 foundation adds V19 `coding_problems`, `coding_test_cases`, and owner-scoped `coding_sessions`. Sample cases may be returned in problem details; hidden cases stay server-side for a future sandbox adapter. Sessions carry a backend-calculated deadline. V20 corrects a seeded Two Sum example's expected indices; V21 and V22 correct line breaks in multiline inputs and expected output. No source code is accepted or executed in this initial increment.
+
+Phase 21 migration V23 adds per-user weekly question targets, opt-in reminder preferences (IANA time zone and optional quiet-hour bounds), and deduplicated in-app reminder records. Reminders and goals cascade with the account. No external notification provider is connected.

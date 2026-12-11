@@ -23,4 +23,4 @@ Phases 1–18 are implemented. Phase 18's job requirement map now also records t
 20. Isolated coding practice: timed exercises and test results using a restricted execution service outside the main API.
 21. Goals and reminders: weekly goals, owner-scoped milestones, and opt-in in-app reminders.
 
-Phase 20 is underway: the backend challenge catalog and timed-session API are implemented and locally migrated. Submission execution and frontend work remain pending; code must go only to a configured isolated runner and stays disabled until its security, cost, and privacy settings are established. Phase 21 remains planned.
+Phase 20 is underway: the backend challenge catalog and timed-session API are implemented and locally migrated. Submission execution and frontend work remain pending; code must go only to a configured isolated runner and stays disabled until its security, cost, and privacy settings are established. Phase 21 backend work is now underway: owner-scoped weekly question goals, activity-derived milestones, opt-in in-app reminders, time-zone and quiet-hour preferences. Lovable UI work follows backend completion.

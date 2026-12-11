@@ -326,3 +326,15 @@ All routes require authentication. V19 adds a seeded challenge catalog, sample-o
 - `GET /api/v1/coding/sessions/{sessionId}` — read only the authenticated owner's session; after the deadline, its status becomes `EXPIRED`.
 
 This first backend increment does not accept or execute submitted code. The code-runner adapter, submission endpoints, result persistence, and frontend remain future Phase 20 work until an isolated provider is configured and explicitly enabled. The main API process will never execute learner code.
+
+## Weekly goals and in-app reminders (Phase 21)
+
+All endpoints require authentication and use the authenticated account's records.
+
+- `GET /api/v1/goals/weekly` — return this ISO week’s target, answered questions, remaining questions, progress percentage, and 25/50/75/100% milestones.
+- `PUT /api/v1/goals/weekly` — set `{ "questionsPerWeek": 20 }` (1–500). Progress counts answered practice questions and mock-interview answers from Monday through Sunday in the user's configured time zone.
+- `GET /api/v1/reminders/preferences` and `PUT /api/v1/reminders/preferences` — read/update opt-in, IANA time zone, optional paired quiet-hour bounds, weekly-goal reminders, interview-date reminders, and days-before target (1–30). Reminders are disabled by default.
+- `GET /api/v1/reminders?unreadOnly=false` — fetch up to 50 due in-app reminders and unread count. Opening this feed creates deduplicated weekly-goal or interview-date reminders when due.
+- `PATCH /api/v1/reminders/{reminderId}/read` — mark an owned reminder read.
+
+No email/SMS/push provider is used. Quiet hours delay the in-app reminder's scheduled visibility; reminders are surfaced when the authenticated client next reads the feed.

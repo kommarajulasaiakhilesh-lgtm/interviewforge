@@ -170,3 +170,9 @@ Keep the agreed API-first Java backend and separate Lovable frontend. The first 
 - Next work: add runner settings outside source code, consent and request bounds, asynchronous sandbox submission/result polling, persisted result summaries, and the Lovable UI after backend completion.
 - `mvn test` passes all 23 tests, including three timed-session tests. Flyway V19–V22 applied locally; Hibernate validates the new schema; seeded catalog query shows three challenges with two sample and one hidden case each; local API health is `UP` and frontend dashboard returns HTTP 200. V20 corrects a Two Sum sample expected-output typo; V21–V22 ensure all multiline sample/hidden inputs and expected output contain actual line breaks.
 - Phase 20 remains in progress until a restricted runner adapter, submission/result APIs, hidden-test execution, and frontend integration are added.
+
+## Phase 21 — Weekly goals and in-app reminders (backend underway, 2026-12-11)
+
+- Added per-user weekly question targets based on actual answered practice questions and mock-interview answers. The reporting week is Monday–Sunday in the user's configured IANA time zone, with 25%, 50%, 75%, and 100% milestones.
+- Added opt-in in-app reminders for weekly goal nudges/completion and saved interview dates; preferences include time zone, optional quiet hours, reminder kinds, and lead time. Reminder feed is owner-scoped, deduplicated, and supports marking reminders read. No push/email/SMS provider is used.
+- Flyway V23 adds goal, preference, and reminder tables. Focused tests cover milestone rounding and quiet-hour handling. `mvn test` passes all 27 tests; Flyway V23 applied locally; Hibernate schema validation passes; API health is `UP` and frontend dashboard returns HTTP 200. Frontend remains for Lovable after backend completion.
