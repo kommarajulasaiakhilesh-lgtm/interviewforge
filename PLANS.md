@@ -275,11 +275,11 @@ Implement one numbered item per commit, run `mvn test` after each item, update A
   - Tests: Verify admin-only access, filters/pagination, valid and invalid transitions, notes, explicit unpublish action, and that unrelated published questions remain unchanged.
   - Documentation: Explain permissions, filters, transition responses, and unpublish semantics in the same docs updated for reports.
 
-## Phase 24 acceptance checklist — Interview and application tracker (planned)
+## Phase 24 acceptance checklist — Interview and application tracker (in progress)
 
 Implement each numbered item as a separate commit, run `mvn test` after each, update `docs/api.md`, `docs/database.md`, and `docs/progress.md` in the same commits, then push to `main`.
 
-- [ ] **Applications**
+- [ ] **Applications** (implementation in progress)
   - API contract: Owner-only CRUD for applications with free-text company and role title, optional links to catalog company/role, optional source URL plus retrieval date under Phase 18 validation rules, stage (`APPLIED`, `SCREEN`, `TECHNICAL`, `ONSITE`, `OFFER`, `REJECTED`, `WITHDRAWN`), dates, notes, and outcome. Never claim a vacancy is open.
   - Flyway: Add the application table, owner and optional catalog references, stage/date constraints, and owner/stage indexes. Register the owner table with Phase 22 export/deletion.
   - Tests: Cover owner isolation, field and source pairing/validation, bounds, allowed catalog associations, and input limits.

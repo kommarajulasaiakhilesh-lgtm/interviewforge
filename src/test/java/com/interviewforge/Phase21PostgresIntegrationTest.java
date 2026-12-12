@@ -12,6 +12,7 @@ import com.interviewforge.goal.InAppReminder;
 import com.interviewforge.goal.InAppReminderRepository;
 import com.interviewforge.user.UserAccountRepository;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.UUID;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -340,6 +341,66 @@ class Phase21PostgresIntegrationTest {
                 .andExpect(status().isOk()).andExpect(jsonPath("$.status").value("DISMISSED"));
         mvc.perform(get("/api/v1/questions/{id}", questionToKeep).header("Authorization", bearer(reporter)))
                 .andExpect(status().isOk());
+    }
+
+    @Test
+    void applicationsAreOwnerScopedAndValidateSourceAndCatalogLinks() throws Exception {
+        JsonNode owner = register(email());
+        JsonNode other = register(email());
+        JsonNode companies = objectMapper.readTree(mvc.perform(get("/api/v1/companies")
+                        .header("Authorization", bearer(owner)))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString());
+        UUID companyId = UUID.fromString(companies.get(0).path("id").asText());
+        String companyName = companies.get(0).path("name").asText();
+        JsonNode roles = objectMapper.readTree(mvc.perform(get("/api/v1/companies/{id}/roles", companyId)
+                        .header("Authorization", bearer(owner)))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString());
+        UUID roleId = UUID.fromString(roles.get(0).path("id").asText());
+        String roleName = roles.get(0).path("name").asText();
+        String createBody = """
+                {"companyName":"%s","companyId":"%s","roleTitle":"%s","roleId":"%s",
+                 "sourceUrl":"https://careers.example.test/jobs/1","sourceRetrievedOn":"%s",
+                 "stage":"TECHNICAL","appliedOn":"%s","interviewOn":"%s",
+                 "notes":"Prepare system design","outcome":"Awaiting decision"}
+                """.formatted(companyName, companyId, roleName, roleId, LocalDate.now().minusDays(5),
+                        LocalDate.now().minusDays(20), LocalDate.now().plusDays(5));
+        MvcResult created = mvc.perform(post("/api/v1/applications").header("Authorization", bearer(owner))
+                        .contentType(MediaType.APPLICATION_JSON).content(createBody))
+                .andExpect(status().isCreated()).andExpect(jsonPath("$.stage").value("TECHNICAL"))
+                .andExpect(jsonPath("$.sourceFreshness").value("RECENTLY_RETRIEVED")).andReturn();
+        UUID applicationId = UUID.fromString(objectMapper.readTree(created.getResponse().getContentAsString()).path("id").asText());
+
+        mvc.perform(get("/api/v1/applications").header("Authorization", bearer(owner)).param("stage", "TECHNICAL"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.totalElements").value(1));
+        mvc.perform(get("/api/v1/applications").header("Authorization", bearer(other)))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.totalElements").value(0));
+        mvc.perform(get("/api/v1/applications/{id}", applicationId).header("Authorization", bearer(other)))
+                .andExpect(status().isNotFound());
+        mvc.perform(put("/api/v1/applications/{id}", applicationId).header("Authorization", bearer(owner))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"companyName\":\"" + companyName + "\",\"roleTitle\":\"" + roleName
+                                + "\",\"sourceUrl\":\"https://careers.example.test/1\"}"))
+                .andExpect(status().isBadRequest());
+        mvc.perform(post("/api/v1/applications").header("Authorization", bearer(owner))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"companyName\":\"Example\",\"roleTitle\":\"Engineer\",\"notes\":\""
+                                + "x".repeat(5001) + "\"}"))
+                .andExpect(status().isBadRequest());
+        mvc.perform(post("/api/v1/applications").header("Authorization", bearer(owner))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"companyName\":\"Example\",\"companyId\":\"" + companies.get(1).path("id").asText()
+                                + "\",\"roleTitle\":\"" + roleName + "\",\"roleId\":\"" + roleId + "\"}"))
+                .andExpect(status().isNotFound());
+        mvc.perform(post("/api/v1/applications").header("Authorization", bearer(owner))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"companyName\":\"Example\",\"roleTitle\":\"Engineer\","
+                                + "\"sourceUrl\":\"https://example.test/job\",\"sourceRetrievedOn\":\""
+                                + LocalDate.now().plusDays(1) + "\"}"))
+                .andExpect(status().isBadRequest());
+        mvc.perform(delete("/api/v1/applications/{id}", applicationId).header("Authorization", bearer(owner)))
+                .andExpect(status().isNoContent());
+        mvc.perform(get("/api/v1/applications/{id}", applicationId).header("Authorization", bearer(owner)))
+                .andExpect(status().isNotFound());
     }
 
     private JsonNode register(String email) throws Exception {

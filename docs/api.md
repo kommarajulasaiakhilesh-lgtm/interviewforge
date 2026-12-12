@@ -374,3 +374,15 @@ Only active, published, non-archived questions can be reported; otherwise the AP
 - `PATCH /api/v1/admin/question-reports/{reportId}` — admin-only body `{ "status": "RESOLVED", "reviewNote": "Corrected the explanation.", "unpublishQuestion": false }`. Status must be `RESOLVED` or `DISMISSED`, and a review note (1–2,000 characters) is required. Only `OPEN` reports can transition; a second transition returns `409`. `unpublishQuestion` defaults to false and must be explicitly true to set that question's `published` flag false.
 
 The queue omits reporter identity and is inaccessible to students (`403`). It does not expose bookmark private notes. A resolved report's note/status is visible to its owner in report history.
+
+## Application tracker (Phase 24)
+
+All application routes require authentication and are scoped to the caller. Company and role names remain free text even when catalog links are also selected. A catalog role link must be active and belong to the selected active company. An application never represents a live or open vacancy.
+
+- `POST /api/v1/applications` — create an application with `companyName`, `roleTitle`, optional `companyId`/`roleId`, optional paired `sourceUrl`/`sourceRetrievedOn`, optional `stage`, `appliedOn`, `interviewOn`, `notes`, and `outcome`. Stage defaults to `APPLIED` and accepts `APPLIED`, `SCREEN`, `TECHNICAL`, `ONSITE`, `OFFER`, `REJECTED`, or `WITHDRAWN`.
+- `GET /api/v1/applications?stage=TECHNICAL&page=0&size=20` — list the caller's applications, optionally filtered by stage. Page size is 1–100.
+- `GET /api/v1/applications/{id}` — read one application.
+- `PUT /api/v1/applications/{id}` — replace editable company/role/source/date/note/outcome fields. Stage changes are performed through the stage-history endpoint described in the next Phase 24 increment.
+- `DELETE /api/v1/applications/{id}` — delete an application and its owner-scoped child data (204).
+
+Company name is limited to 160 characters, role title to 200, notes to 5,000, and outcome to 2,000. Source URL/date must be provided together; URL must be a valid HTTP(S) URL and retrieval date cannot be in the future. Applied date cannot be in the future. When source metadata exists, `sourceFreshness` is `RECENTLY_RETRIEVED` for the last 30 days and `REVIEW_DUE` afterwards; this does not assert that a job is still open.
