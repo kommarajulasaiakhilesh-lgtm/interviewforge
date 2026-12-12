@@ -279,13 +279,13 @@ Implement one numbered item per commit, run `mvn test` after each item, update A
 
 Implement each numbered item as a separate commit, run `mvn test` after each, update `docs/api.md`, `docs/database.md`, and `docs/progress.md` in the same commits, then push to `main`.
 
-- [ ] **Applications** (implementation in progress)
+- [ ] **Applications** (implementation complete; live PostgreSQL check pending)
   - API contract: Owner-only CRUD for applications with free-text company and role title, optional links to catalog company/role, optional source URL plus retrieval date under Phase 18 validation rules, stage (`APPLIED`, `SCREEN`, `TECHNICAL`, `ONSITE`, `OFFER`, `REJECTED`, `WITHDRAWN`), dates, notes, and outcome. Never claim a vacancy is open.
   - Flyway: Add the application table, owner and optional catalog references, stage/date constraints, and owner/stage indexes. Register the owner table with Phase 22 export/deletion.
   - Tests: Cover owner isolation, field and source pairing/validation, bounds, allowed catalog associations, and input limits.
   - Documentation: Document CRUD DTOs, source freshness, stage values, migration, and privacy.
 
-- [ ] **Stage history and transitions**
+- [ ] **Stage history and transitions** (implementation complete; live PostgreSQL check pending)
   - API contract: Stage changes create immutable timestamped history entries and follow a documented transition policy; clients cannot rewrite history directly.
   - Flyway: Add stage-history table and constraints/indexes with owner/application references; register it with Phase 22 export/deletion.
   - Tests: Cover valid/invalid transitions, timestamp ordering, owner scoping, and history immutability.

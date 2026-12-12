@@ -11,6 +11,7 @@ import com.interviewforge.studytools.BookmarkListLimitException;
 import com.interviewforge.studytools.DuplicateBookmarkException;
 import com.interviewforge.studytools.DuplicateOpenQuestionReportException;
 import com.interviewforge.studytools.QuestionReportTransitionException;
+import com.interviewforge.application.InvalidApplicationStageTransitionException;
 import com.interviewforge.workplacecase.DuplicateWorkplaceCaseSlugException;
 import jakarta.servlet.http.HttpServletRequest;
 import java.net.URI;
@@ -76,12 +77,14 @@ public class ApiExceptionHandler {
     }
 
     @ExceptionHandler({BookmarkListLimitException.class, DuplicateBookmarkException.class,
-            DuplicateOpenQuestionReportException.class, QuestionReportTransitionException.class})
+            DuplicateOpenQuestionReportException.class, QuestionReportTransitionException.class,
+            InvalidApplicationStageTransitionException.class})
     ProblemDetail handleBookmarkConflict(RuntimeException exception, HttpServletRequest request) {
         String detail = switch (exception) {
             case BookmarkListLimitException ignored -> "The maximum number of bookmark lists has been reached.";
             case DuplicateBookmarkException ignored -> "This question is already in the bookmark list.";
             case DuplicateOpenQuestionReportException ignored -> "You already have an open report for this question.";
+            case InvalidApplicationStageTransitionException ignored -> "The requested application stage transition is not allowed.";
             default -> "The report is no longer open and cannot be reviewed again.";
         };
         return problem(HttpStatus.CONFLICT, "Request conflict", detail, request);

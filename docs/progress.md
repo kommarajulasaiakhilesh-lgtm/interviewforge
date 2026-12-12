@@ -2,14 +2,14 @@
 
 ## Current state — 2026-12-12
 
-- Phase 21 backend endpoints and V23 migration are implemented. Latest `mvn test` (2026-12-12): 49 tests run, 38 passed, 0 failed, 0 errored, and 11 PostgreSQL integration tests skipped. `IT_DB_URL` is unset and local PostgreSQL returned no response on port 5432, so integration tests did not connect. No health check was run during this verification.
+- Phase 21 backend endpoints and V23 migration are implemented. Latest `mvn test` (2026-12-12): 50 tests run, 39 passed, 0 failed, 0 errored, and 11 PostgreSQL integration tests skipped. `IT_DB_URL` is unset and local PostgreSQL returned no response on port 5432, so integration tests did not connect. No health check was run during this verification.
 - Docker-free PostgreSQL integration coverage includes registration/login, reminders/goals, account export/deletion, registry completeness, bookmarks, reports, admin review, and applications. These tests use the `postgres-test` profile with a dedicated database configured through `IT_DB_URL`, `IT_DB_USERNAME`, and `IT_DB_PASSWORD`; see the README.
 - Phase 21 live closeout remains pending: with PostgreSQL available, apply/check Flyway through V23, confirm Hibernate schema validation, and run the authenticated goal/reminder flow. Do not describe the live check as passed until those steps run.
 - Phase 20 remains partial: challenge catalog and timed sessions exist; isolated submissions/results are deferred. Phase 21's Lovable UI is also pending, consistent with the backend-first plan.
 - Phase 22 is in progress. Login/register throttling and the account export/password-confirmed deletion endpoints are implemented. Session cleanup, password change, trusted admin bootstrap, and the live PostgreSQL verification of export/deletion remain.
 - Phase 22 item 1 (throttling) is pushed as `648a40d`. Export/deletion API and registry are implemented in this work, but the gated PostgreSQL completeness and cascade checks remain unverified. Session cleanup, password change, and trusted admin bootstrap are not implemented.
 - Phase 23 backend items are implemented and pushed; live PostgreSQL integration verification remains pending.
-- Phase 24 is in progress: item 1 applications is implemented in code; the database-backed check is skipped until PostgreSQL is available. Stage history, interview logs, and application reminders remain.
+- Phase 24 is in progress: applications and append-only stage history/transitions are implemented in code; database-backed checks are skipped until PostgreSQL is available. Interview logs and application reminders remain.
 - Later phases queued: Phase 25 admin bulk question import and aggregate content analytics; Phases 26a/26b STAR coverage/interviewer shortlists and case trade-off journals/constraint drills; Phase 27 original security-role content; Phase 28 owner-scoped progress summary.
 - Keep the unrelated untracked files named “Copy” untouched. Commit and push only intentional project files after verification.
 
@@ -218,3 +218,9 @@ Keep the agreed API-first Java backend and separate Lovable frontend. The first 
 - Added owner-scoped application create/list/read/update/delete endpoints with free-text company and role, optional active catalog links, stage, dates, notes, outcome, and paired posting source metadata. Source URLs are checked as HTTP(S), retrieval dates cannot be in the future, and response freshness is derived after 30 days without claiming the vacancy is open. Stage changes are reserved for the next history/transition item.
 - Flyway V26 adds `job_applications` with owner cascade, optional catalog references, stage/date/source constraints, and owner indexes. The table is registered in the Phase 22 data export/deletion inventory.
 - Updated API/database/progress documentation. `mvn test`: 49 tests run, 38 passed, 0 failed, 0 errored, 11 PostgreSQL integration tests skipped because `IT_DB_URL` is unset. V26 and application ownership/source rules are not verified against live PostgreSQL.
+
+## Phase 24 item 2 — stage history and transitions (implementation complete; live PostgreSQL check pending)
+
+- Added an initial history event for each application, owner-scoped immutable history reads, and a transactional stage-change endpoint. The documented policy permits forward progression/skipped rounds and terminal rejection/withdrawal only; backward, repeated, and post-terminal transitions return `409`.
+- Flyway V27 adds the history table, composite owner/application cascade, indexes, and initial history backfill for applications created under V26. Stage history is included in account export/deletion coverage.
+- `mvn test`: 50 tests run, 39 passed, 0 failed, 0 errored, 11 PostgreSQL integration tests skipped. The pure stage-policy unit test passed; migration/backfill/history ownership remains unverified against PostgreSQL.

@@ -3,10 +3,13 @@ package com.interviewforge.application;
 import com.interviewforge.application.ApplicationDtos.CreateRequest;
 import com.interviewforge.application.ApplicationDtos.PageResponse;
 import com.interviewforge.application.ApplicationDtos.Response;
+import com.interviewforge.application.ApplicationDtos.StageChangeRequest;
+import com.interviewforge.application.ApplicationDtos.StageHistoryResponse;
 import com.interviewforge.application.ApplicationDtos.UpdateRequest;
 import com.interviewforge.auth.AppPrincipal;
 import jakarta.validation.Valid;
 import java.util.UUID;
+import java.util.List;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -49,6 +52,17 @@ public class ApplicationController {
     public Response update(@AuthenticationPrincipal AppPrincipal principal, @PathVariable UUID id,
             @Valid @RequestBody UpdateRequest request) {
         return service.update(principal.userId(), id, request);
+    }
+
+    @GetMapping("/{id}/stage-history")
+    public List<StageHistoryResponse> stageHistory(@AuthenticationPrincipal AppPrincipal principal, @PathVariable UUID id) {
+        return service.stageHistory(principal.userId(), id);
+    }
+
+    @org.springframework.web.bind.annotation.PatchMapping("/{id}/stage")
+    public StageHistoryResponse changeStage(@AuthenticationPrincipal AppPrincipal principal, @PathVariable UUID id,
+            @Valid @RequestBody StageChangeRequest request) {
+        return service.changeStage(principal.userId(), id, request.stage(), request.note());
     }
 
     @DeleteMapping("/{id}")

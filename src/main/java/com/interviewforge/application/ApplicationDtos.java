@@ -24,5 +24,8 @@ public final class ApplicationDtos {
             String sourceUrl, LocalDate sourceRetrievedOn, String sourceFreshness,
             ApplicationStage stage, LocalDate appliedOn, LocalDate interviewOn,
             String notes, String outcome, Instant createdAt, Instant updatedAt) { }
+    public record StageChangeRequest(@NotNull ApplicationStage stage, @Size(max = 1000) String note) { }
+    public record StageHistoryResponse(UUID id, ApplicationStage fromStage, ApplicationStage toStage,
+            String note, Instant changedAt) { }
     public record PageResponse<T>(List<T> content, int page, int size, long totalElements, int totalPages) { }
 }

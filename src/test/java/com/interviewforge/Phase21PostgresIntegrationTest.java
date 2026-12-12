@@ -370,7 +370,26 @@ class Phase21PostgresIntegrationTest {
                 .andExpect(jsonPath("$.sourceFreshness").value("RECENTLY_RETRIEVED")).andReturn();
         UUID applicationId = UUID.fromString(objectMapper.readTree(created.getResponse().getContentAsString()).path("id").asText());
 
-        mvc.perform(get("/api/v1/applications").header("Authorization", bearer(owner)).param("stage", "TECHNICAL"))
+        mvc.perform(get("/api/v1/applications/{id}/stage-history", applicationId).header("Authorization", bearer(owner)))
+                .andExpect(status().isOk()).andExpect(jsonPath("$[0].fromStage").value(org.hamcrest.Matchers.nullValue()))
+                .andExpect(jsonPath("$[0].toStage").value("TECHNICAL"));
+        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch(
+                        "/api/v1/applications/{id}/stage", applicationId)
+                        .header("Authorization", bearer(owner)).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"stage\":\"ONSITE\",\"note\":\"Panel round scheduled\"}"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.fromStage").value("TECHNICAL"))
+                .andExpect(jsonPath("$.toStage").value("ONSITE"));
+        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch(
+                        "/api/v1/applications/{id}/stage", applicationId)
+                        .header("Authorization", bearer(owner)).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"stage\":\"SCREEN\"}"))
+                .andExpect(status().isConflict());
+        mvc.perform(get("/api/v1/applications/{id}/stage-history", applicationId).header("Authorization", bearer(owner)))
+                .andExpect(status().isOk()).andExpect(jsonPath("$[1].toStage").value("ONSITE"));
+        mvc.perform(get("/api/v1/applications/{id}/stage-history", applicationId).header("Authorization", bearer(other)))
+                .andExpect(status().isNotFound());
+
+        mvc.perform(get("/api/v1/applications").header("Authorization", bearer(owner)).param("stage", "ONSITE"))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.totalElements").value(1));
         mvc.perform(get("/api/v1/applications").header("Authorization", bearer(other)))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.totalElements").value(0));

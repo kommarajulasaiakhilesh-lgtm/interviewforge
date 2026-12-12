@@ -383,6 +383,10 @@ All application routes require authentication and are scoped to the caller. Comp
 - `GET /api/v1/applications?stage=TECHNICAL&page=0&size=20` — list the caller's applications, optionally filtered by stage. Page size is 1–100.
 - `GET /api/v1/applications/{id}` — read one application.
 - `PUT /api/v1/applications/{id}` — replace editable company/role/source/date/note/outcome fields. Stage changes are performed through the stage-history endpoint described in the next Phase 24 increment.
+- `GET /api/v1/applications/{id}/stage-history` — read the caller's immutable timestamped stage history, including the initial stage event.
+- `PATCH /api/v1/applications/{id}/stage` — transition stage with `{ "stage": "ONSITE", "note": "Panel round scheduled" }`. Notes are optional and limited to 1,000 characters. Invalid or backward transitions return `409`.
 - `DELETE /api/v1/applications/{id}` — delete an application and its owner-scoped child data (204).
 
 Company name is limited to 160 characters, role title to 200, notes to 5,000, and outcome to 2,000. Source URL/date must be provided together; URL must be a valid HTTP(S) URL and retrieval date cannot be in the future. Applied date cannot be in the future. When source metadata exists, `sourceFreshness` is `RECENTLY_RETRIEVED` for the last 30 days and `REVIEW_DUE` afterwards; this does not assert that a job is still open.
+
+Stage history is append-only; there is no endpoint to edit or delete individual entries. The initial stage creates an entry with no `fromStage`. Allowed transitions are forward-only: `APPLIED` → `SCREEN`, `TECHNICAL`, `ONSITE`, `REJECTED`, or `WITHDRAWN`; `SCREEN` → `TECHNICAL`, `ONSITE`, `OFFER`, `REJECTED`, or `WITHDRAWN`; `TECHNICAL` → `ONSITE`, `OFFER`, `REJECTED`, or `WITHDRAWN`; `ONSITE` → `OFFER`, `REJECTED`, or `WITHDRAWN`; `OFFER` → `REJECTED` or `WITHDRAWN`. `REJECTED` and `WITHDRAWN` are terminal. Skipping interview rounds is allowed, but moving backward or repeating the current stage is rejected.

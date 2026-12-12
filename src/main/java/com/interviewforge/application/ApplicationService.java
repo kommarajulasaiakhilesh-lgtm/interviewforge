@@ -3,6 +3,7 @@ package com.interviewforge.application;
 import com.interviewforge.application.ApplicationDtos.CreateRequest;
 import com.interviewforge.application.ApplicationDtos.PageResponse;
 import com.interviewforge.application.ApplicationDtos.Response;
+import com.interviewforge.application.ApplicationDtos.StageHistoryResponse;
 import com.interviewforge.application.ApplicationDtos.UpdateRequest;
 import com.interviewforge.questionbank.ResourceNotFoundException;
 import java.net.URI;
@@ -39,6 +40,9 @@ public class ApplicationService {
                 cleanUrl(request.sourceUrl()), request.sourceRetrievedOn(),
                 request.stage() == null ? ApplicationStage.APPLIED.name() : request.stage().name(), request.appliedOn(),
                 request.interviewOn(), clean(request.notes()), clean(request.outcome()), now, now);
+        ApplicationStage initialStage = request.stage() == null ? ApplicationStage.APPLIED : request.stage();
+        jdbc.update("INSERT INTO application_stage_history(id,application_id,user_id,from_stage,to_stage,changed_at) "
+                + "VALUES (?,?,?,NULL,?,?)", UUID.randomUUID(), id, userId, initialStage.name(), now);
         return get(userId, id);
     }
 
@@ -81,6 +85,31 @@ public class ApplicationService {
             throw new ResourceNotFoundException("Application", applicationId);
     }
 
+    @Transactional(readOnly = true)
+    public List<StageHistoryResponse> stageHistory(UUID userId, UUID applicationId) {
+        if (!Boolean.TRUE.equals(jdbc.queryForObject("SELECT EXISTS (SELECT 1 FROM job_applications WHERE user_id=? AND id=?)",
+                Boolean.class, userId, applicationId))) throw new ResourceNotFoundException("Application", applicationId);
+        return jdbc.query("SELECT id,from_stage,to_stage,change_note,changed_at FROM application_stage_history "
+                        + "WHERE user_id=? AND application_id=? ORDER BY changed_at,id",
+                (rs, row) -> stageHistory(rs), userId, applicationId);
+    }
+
+    @Transactional
+    public StageHistoryResponse changeStage(UUID userId, UUID applicationId, ApplicationStage target, String note) {
+        String currentValue = jdbc.query("SELECT stage FROM job_applications WHERE user_id=? AND id=? FOR UPDATE",
+                rs -> rs.next() ? rs.getString(1) : null, userId, applicationId);
+        if (currentValue == null) throw new ResourceNotFoundException("Application", applicationId);
+        ApplicationStage current = ApplicationStage.valueOf(currentValue);
+        if (!ApplicationStageTransitions.allows(current, target)) throw new InvalidApplicationStageTransitionException();
+        Instant now = Instant.now();
+        jdbc.update("UPDATE job_applications SET stage=?,updated_at=? WHERE id=? AND user_id=?",
+                target.name(), now, applicationId, userId);
+        UUID historyId = UUID.randomUUID();
+        jdbc.update("INSERT INTO application_stage_history(id,application_id,user_id,from_stage,to_stage,change_note,changed_at) "
+                + "VALUES (?,?,?,?,?,?,?)", historyId, applicationId, userId, current.name(), target.name(), clean(note), now);
+        return new StageHistoryResponse(historyId, current, target, clean(note), now);
+    }
+
     private void validate(UUID companyId, UUID roleId, String sourceUrl, LocalDate retrievedOn, LocalDate appliedOn) {
         if ((sourceUrl != null && !sourceUrl.isBlank()) != (retrievedOn != null))
             throw new IllegalArgumentException("Provide both sourceUrl and sourceRetrievedOn, or leave both empty.");
@@ -118,6 +147,13 @@ public class ApplicationService {
                 rs.getObject("applied_on", LocalDate.class), rs.getObject("interview_on", LocalDate.class),
                 rs.getString("notes"), rs.getString("outcome"), rs.getTimestamp("created_at").toInstant(),
                 rs.getTimestamp("updated_at").toInstant());
+    }
+    private StageHistoryResponse stageHistory(ResultSet rs) throws SQLException {
+        String from = rs.getString("from_stage");
+        return new StageHistoryResponse(rs.getObject("id", UUID.class),
+                from == null ? null : ApplicationStage.valueOf(from),
+                ApplicationStage.valueOf(rs.getString("to_stage")), rs.getString("change_note"),
+                rs.getTimestamp("changed_at").toInstant());
     }
     private String cleanUrl(String value) { return value == null || value.isBlank() ? null : value.trim(); }
     private String clean(String value) { return value == null || value.isBlank() ? null : value.trim(); }
