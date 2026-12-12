@@ -1,0 +1,15 @@
+spring:
+  datasource:
+    url: ${IT_DB_URL}
+    username: ${IT_DB_USERNAME}
+    password: ${IT_DB_PASSWORD}
+  jpa:
+    hibernate:
+      ddl-auto: validate
+  flyway:
+    enabled: true
+
+server:
+  error:
+    include-message: never
+    include-stacktrace: never

@@ -1,5 +1,14 @@
 # Project progress and working agreement
 
+## Current state — 2026-12-12
+
+- Phase 21 backend endpoints and V23 migration are implemented. The latest `mvn test` run passed all 27 unit tests; the three PostgreSQL integration tests compiled and were skipped because `IT_DB_URL` is unset. The fixes for bearer-filter registration and PostgreSQL timestamp binding are pushed in `c215994`.
+- Added Docker-free PostgreSQL integration coverage for registration/login, weekly-goal and reminder-preference owner isolation, reminder feed isolation, and marking reminders read. The tests run under the `postgres-test` Spring profile against a dedicated database using `IT_DB_URL`, `IT_DB_USERNAME`, and `IT_DB_PASSWORD`; see the README. They have not yet been run because PostgreSQL was unavailable in the latest shell session.
+- Phase 21 live closeout is still pending: start PostgreSQL, apply/check Flyway through V23, confirm Hibernate schema validation, and run the authenticated goal/reminder flow. The current environment could not access the PostgreSQL service.
+- Phase 20 remains partial: challenge catalog and timed sessions exist; isolated submissions/results are deferred. Phase 21's Lovable UI is also pending, consistent with the backend-first plan.
+- Phase 22 is planned, not started: login/register throttling, expired/revoked session cleanup, password change with other-session revocation, account deletion and data cascade, user-owned data export, and private admin provisioning.
+- Keep the unrelated untracked files named “Copy” untouched. Commit and push only intentional project files after verification.
+
 ## Product and ownership
 
 - InterviewForge is an adaptive interview preparation platform.
@@ -171,8 +180,8 @@ Keep the agreed API-first Java backend and separate Lovable frontend. The first 
 - `mvn test` passes all 23 tests, including three timed-session tests. Flyway V19–V22 applied locally; Hibernate validates the new schema; seeded catalog query shows three challenges with two sample and one hidden case each; local API health is `UP` and frontend dashboard returns HTTP 200. V20 corrects a Two Sum sample expected-output typo; V21–V22 ensure all multiline sample/hidden inputs and expected output contain actual line breaks.
 - Phase 20 remains in progress until a restricted runner adapter, submission/result APIs, hidden-test execution, and frontend integration are added.
 
-## Phase 21 — Weekly goals and in-app reminders (backend underway, 2026-12-11)
+## Phase 21 — Weekly goals and in-app reminders (backend implemented; live closeout pending, 2026-12-11)
 
 - Added per-user weekly question targets based on actual answered practice questions and mock-interview answers. The reporting week is Monday–Sunday in the user's configured IANA time zone, with 25%, 50%, 75%, and 100% milestones.
 - Added opt-in in-app reminders for weekly goal nudges/completion and saved interview dates; preferences include time zone, optional quiet hours, reminder kinds, and lead time. Reminder feed is owner-scoped, deduplicated, and supports marking reminders read. No push/email/SMS provider is used.
-- Flyway V23 adds goal, preference, and reminder tables. Focused tests cover milestone rounding and quiet-hour handling. `mvn test` passes all 27 tests. Fixed servlet auto-registration of the bearer filter and PostgreSQL timestamp parameter binding in the weekly activity query. The earlier local run applied V23 and passed Hibernate schema validation; this resumed verification could not reconnect because the PostgreSQL service is currently unavailable from this shell. Frontend remains for Lovable after backend completion.
+- Flyway V23 adds goal, preference, and reminder tables. Focused unit tests cover milestone rounding and quiet-hour handling. The latest `mvn test` run passes all 27 unit tests; three Docker-free PostgreSQL integration tests compile but were skipped because `IT_DB_URL` is unset. Fixed servlet auto-registration of the bearer filter and PostgreSQL timestamp parameter binding in the weekly activity query. The earlier local run applied V23 and passed Hibernate schema validation; this resumed verification could not reconnect because the PostgreSQL service is currently unavailable from this shell. Frontend remains for Lovable after backend completion.

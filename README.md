@@ -9,6 +9,10 @@ InterviewForge is an adaptive interview preparation platform. This repository co
 - PostgreSQL with Flyway migrations
 - Spring MVC REST API, Spring Data JPA, and Actuator
 
+## Implemented capabilities
+
+The backend currently includes authentication and profiles, the topic/question catalog, practice sessions and progress, company/role preparation, readiness plans, written and browser-assisted voice interviews, job requirement evidence and personal experience stories, workplace decision cases, the coding-practice catalog and timed sessions, and weekly goals with opt-in in-app reminders. The coding challenge catalog does not execute submitted code; a restricted external runner is still unimplemented. Phase 21 has no Lovable UI yet.
+
 ## Local setup
 
 Install Java 21 or newer, Maven 3.6.3 or newer, and PostgreSQL. Start the PostgreSQL Windows service and create a database named `interviewforge` using pgAdmin or `createdb`. Copy `.env.example` to `.env` and set `DB_USERNAME` and `DB_PASSWORD` to a PostgreSQL account that can access the database. Then run:
@@ -23,6 +27,14 @@ The API listens on `http://localhost:8080`. Its health endpoint is `http://local
 ## Verification
 
 Run backend unit tests from the repository root with `mvn test`. Run frontend type checking and a production build from `frontend/` with `node node_modules/typescript/bin/tsc --noEmit` and `npm run build`.
+
+PostgreSQL-backed integration tests cover registration/login, owner isolation for weekly goals and reminder preferences, and reminder feed/read behavior. They need no Docker. Create a separate disposable database (for example, `interviewforge_test`) and point the Spring `postgres-test` profile at it through `IT_DB_URL`, `IT_DB_USERNAME`, and `IT_DB_PASSWORD`; Flyway applies the schema and Hibernate validates it. Keep this database separate from development data. In PowerShell, set those three environment variables and run:
+
+```powershell
+mvn -Dtest=Phase21PostgresIntegrationTest test
+```
+
+The PostgreSQL integration class is skipped when `IT_DB_URL` is not set. It uses transactional MockMvc requests so test account and reminder records roll back. A live Phase 21 smoke check still needs to be run after the local PostgreSQL service is available.
 
 Set `APP_CORS_ALLOWED_ORIGINS` to the exact origin used by the Lovable frontend when you begin that work. Use comma-separated origins if needed.
 
