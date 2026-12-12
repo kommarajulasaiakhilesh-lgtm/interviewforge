@@ -2,7 +2,7 @@
 
 ## Current state — 2026-12-12
 
-- Phase 21 backend endpoints and V23 migration are implemented. Latest `mvn test` (2026-12-12): 46 tests run, 38 passed, 0 failed, 0 errored, and 8 PostgreSQL integration tests skipped. `IT_DB_URL` is unset, so the integration tests did not connect to PostgreSQL. No health check was run during this verification.
+- Phase 21 backend endpoints and V23 migration are implemented. Latest `mvn test` (2026-12-12): 47 tests run, 38 passed, 0 failed, 0 errored, and 9 PostgreSQL integration tests skipped. `IT_DB_URL` is unset, so the integration tests did not connect to PostgreSQL. No health check was run during this verification.
 - Docker-free PostgreSQL integration coverage includes registration/login, reminder and goal owner isolation, account export/deletion, direct-owner schema registry, and bookmark behavior. These tests use the `postgres-test` Spring profile with a dedicated database configured through `IT_DB_URL`, `IT_DB_USERNAME`, and `IT_DB_PASSWORD`; see the README.
 - Phase 21 live closeout remains pending: with PostgreSQL available, apply/check Flyway through V23, confirm Hibernate schema validation, and run the authenticated goal/reminder flow. Do not describe the live check as passed until those steps run.
 - Phase 20 remains partial: challenge catalog and timed sessions exist; isolated submissions/results are deferred. Phase 21's Lovable UI is also pending, consistent with the backend-first plan.
@@ -199,3 +199,9 @@ Keep the agreed API-first Java backend and separate Lovable frontend. The first 
 - Added owner-scoped named lists with create/list/rename/delete, add/remove published question, and private-note edit/read endpoints. List creation is serialized by locking the account row to enforce the 20-list limit; list and note names/lengths are validated. A list/question uniqueness constraint returns `409` on duplicates, while missing or unpublished/archived questions are not exposed.
 - Flyway V24 adds `bookmark_lists` and `bookmarked_questions` with owner cascades, composite owner consistency, uniqueness, and indexes. Both tables are registered in the account JSON export/deletion registry.
 - Updated API, database, and roadmap/progress documentation. `mvn test`: 46 tests, 38 passed, 0 failed, 0 errored, 8 PostgreSQL integration tests skipped because `IT_DB_URL` is unset. V24 and the owner isolation/cascade behavior have not been checked against a live PostgreSQL instance.
+
+## Phase 23 item 2 — question reports (implementation complete; live PostgreSQL check pending)
+
+- Learners can report active published questions as WRONG, UNCLEAR, OUTDATED, or OTHER with a required reason; they can page through and read only their own reports. A duplicate open report for the same question returns `409`; unpublished, archived, or inactive-topic questions return `404`.
+- Flyway V25 adds the report table, database check constraints, one-open-report partial unique index, owner/question cascades, reviewer anonymization on reviewer deletion, and queue/history indexes. Reports and learner-written reasons are registered for export/deletion; export omits the reviewer account ID.
+- Updated API/database/roadmap documentation. `mvn test`: 47 tests, 38 passed, 0 failed, 0 errored, 9 PostgreSQL integration tests skipped because `IT_DB_URL` is unset. V25, ownership isolation, and duplicate enforcement remain unverified against live PostgreSQL.

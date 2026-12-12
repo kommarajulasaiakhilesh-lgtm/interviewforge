@@ -9,6 +9,8 @@ import com.interviewforge.practice.InsufficientQuestionsException;
 import com.interviewforge.user.PasswordConfirmationFailedException;
 import com.interviewforge.studytools.BookmarkListLimitException;
 import com.interviewforge.studytools.DuplicateBookmarkException;
+import com.interviewforge.studytools.DuplicateOpenQuestionReportException;
+import com.interviewforge.studytools.QuestionReportTransitionException;
 import com.interviewforge.workplacecase.DuplicateWorkplaceCaseSlugException;
 import jakarta.servlet.http.HttpServletRequest;
 import java.net.URI;
@@ -73,12 +75,16 @@ public class ApiExceptionHandler {
         return problem(HttpStatus.CONFLICT, "Workplace case slug already exists", exception.getMessage(), request);
     }
 
-    @ExceptionHandler({BookmarkListLimitException.class, DuplicateBookmarkException.class})
+    @ExceptionHandler({BookmarkListLimitException.class, DuplicateBookmarkException.class,
+            DuplicateOpenQuestionReportException.class, QuestionReportTransitionException.class})
     ProblemDetail handleBookmarkConflict(RuntimeException exception, HttpServletRequest request) {
-        String detail = exception instanceof BookmarkListLimitException
-                ? "The maximum number of bookmark lists has been reached."
-                : "This question is already in the bookmark list.";
-        return problem(HttpStatus.CONFLICT, "Bookmark conflict", detail, request);
+        String detail = switch (exception) {
+            case BookmarkListLimitException ignored -> "The maximum number of bookmark lists has been reached.";
+            case DuplicateBookmarkException ignored -> "This question is already in the bookmark list.";
+            case DuplicateOpenQuestionReportException ignored -> "You already have an open report for this question.";
+            default -> "The report is no longer open and cannot be reviewed again.";
+        };
+        return problem(HttpStatus.CONFLICT, "Request conflict", detail, request);
     }
 
     @ExceptionHandler(ResourceNotFoundException.class)

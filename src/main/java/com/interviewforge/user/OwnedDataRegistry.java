@@ -32,6 +32,8 @@ public class OwnedDataRegistry {
                     "SELECT to_jsonb(t)::text FROM bookmark_lists t WHERE t.user_id = ? ORDER BY t.created_at, t.id"),
             new OwnedDataTable("bookmarked_questions", true, "bookmarkedQuestions", null,
                     "SELECT to_jsonb(t)::text FROM bookmarked_questions t WHERE t.user_id = ? ORDER BY t.created_at, t.list_id, t.question_id"),
+            new OwnedDataTable("question_reports", true, "questionReports", null,
+                    "SELECT (to_jsonb(t) - 'reviewed_by')::text FROM question_reports t WHERE t.user_id = ? ORDER BY t.created_at, t.id"),
             new OwnedDataTable("practice_session_items", false, "practiceSessionItems", null,
                     "SELECT to_jsonb(i)::text FROM practice_session_items i JOIN practice_sessions s ON s.id = i.session_id WHERE s.user_id = ? ORDER BY s.started_at, i.position"),
             new OwnedDataTable("mock_interview_items", false, "mockInterviewItems", null,

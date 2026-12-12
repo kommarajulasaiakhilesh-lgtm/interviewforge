@@ -359,3 +359,11 @@ All endpoints require authentication and scope list and bookmark reads/writes to
 - `DELETE /api/v1/bookmark-lists/{listId}/questions/{questionId}` — remove a bookmark (204).
 
 Missing or non-visible questions return `404`; a duplicate bookmark or list-count limit returns `409`. Another owner's list is indistinguishable from a missing list. Notes are visible only to their owner and are included in that user's JSON export. Account deletion cascades to lists and bookmarks.
+
+## Question reports (Phase 23)
+
+- `POST /api/v1/questions/{questionId}/reports` — submit `{ "reasonType": "WRONG", "reason": "..." }` for a currently published question. `reasonType` is `WRONG`, `UNCLEAR`, `OUTDATED`, or `OTHER`; the required reason is limited to 2,000 characters. Returns the report with status `OPEN` (201).
+- `GET /api/v1/users/me/question-reports?page=0&size=20` — page through only the caller's reports.
+- `GET /api/v1/users/me/question-reports/{reportId}` — read one of the caller's reports, including its status and any review note.
+
+Only active, published, non-archived questions can be reported; otherwise the API returns `404`. A partial unique database index allows at most one `OPEN` report per user/question; a second open report returns `409`. Resolved or dismissed reports remain in the owner's history and JSON export. Reports and review notes are deleted with the reporting account; removing a reviewer sets the reviewer reference to null. Admin transitions are restricted to the admin-only review endpoint.

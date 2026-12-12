@@ -248,6 +248,40 @@ class Phase21PostgresIntegrationTest {
                 .andExpect(status().isConflict());
     }
 
+    @Test
+    void questionReportsAreOwnerScopedAndRejectDuplicateOrHiddenQuestions() throws Exception {
+        JsonNode owner = register(email());
+        JsonNode other = register(email());
+        JsonNode bank = objectMapper.readTree(mvc.perform(get("/api/v1/questions")
+                        .header("Authorization", bearer(owner)))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString());
+        UUID questionId = UUID.fromString(bank.path("content").get(0).path("id").asText());
+        String body = "{\"reasonType\":\"UNCLEAR\",\"reason\":\"Please clarify the edge case.\"}";
+        MvcResult result = mvc.perform(post("/api/v1/questions/{id}/reports", questionId)
+                        .header("Authorization", bearer(owner)).contentType(MediaType.APPLICATION_JSON).content(body))
+                .andExpect(status().isCreated()).andExpect(jsonPath("$.status").value("OPEN")).andReturn();
+        UUID reportId = UUID.fromString(objectMapper.readTree(result.getResponse().getContentAsString()).path("id").asText());
+
+        mvc.perform(post("/api/v1/questions/{id}/reports", questionId)
+                        .header("Authorization", bearer(owner)).contentType(MediaType.APPLICATION_JSON).content(body))
+                .andExpect(status().isConflict());
+        mvc.perform(get("/api/v1/users/me/question-reports").header("Authorization", bearer(owner)))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.totalElements").value(1));
+        mvc.perform(get("/api/v1/users/me/question-reports").header("Authorization", bearer(other)))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.totalElements").value(0));
+        mvc.perform(get("/api/v1/users/me/question-reports/{id}", reportId).header("Authorization", bearer(other)))
+                .andExpect(status().isNotFound());
+
+        jdbc.update("UPDATE questions SET published=false WHERE id=?", questionId);
+        mvc.perform(post("/api/v1/questions/{id}/reports", questionId)
+                        .header("Authorization", bearer(other)).contentType(MediaType.APPLICATION_JSON).content(body))
+                .andExpect(status().isNotFound());
+        jdbc.update("UPDATE questions SET published=true,archived=true WHERE id=?", questionId);
+        mvc.perform(post("/api/v1/questions/{id}/reports", questionId)
+                        .header("Authorization", bearer(other)).contentType(MediaType.APPLICATION_JSON).content(body))
+                .andExpect(status().isNotFound());
+    }
+
     private JsonNode register(String email) throws Exception {
         MvcResult result = mvc.perform(post("/api/v1/auth/register")
                         .contentType(MediaType.APPLICATION_JSON)

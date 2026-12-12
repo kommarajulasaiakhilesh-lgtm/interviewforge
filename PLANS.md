@@ -263,13 +263,13 @@ Implement one numbered item per commit, run `mvn test` after each item, update A
   - Tests: Cover owner isolation, list and note limits, duplicate handling, add/remove behavior, and unpublished/archived question handling.
   - Documentation: Document endpoint shapes, limits, private-note behavior, migrations, and ownership/export/deletion registration in `docs/api.md`, `docs/database.md`, and `docs/progress.md`.
 
-- [ ] **Question reports**
+- [ ] **Question reports** (learner submit/history and report-state persistence implemented; live PostgreSQL checks pending)
   - API contract: Authenticated learners can report a published question as `WRONG`, `UNCLEAR`, `OUTDATED`, or `OTHER`, with a validated reason. An owner can list and read only their own reports. Allow at most one open report per user/question; reject a second open report with a conflict response. Admin review can transition `OPEN` to `RESOLVED` or `DISMISSED`, add a review note, and optionally unpublish the question as an explicit action.
   - Flyway: Add the report table, owner/question/reviewer references, status and reason constraints, indexes, and a database-enforced uniqueness rule for open reports per owner/question. Register user-owned report data with Phase 22 deletion/export; admin-authored review notes need a documented deletion/anonymization disposition.
   - Tests: Cover owner isolation, duplicate-open-report rejection, report state transitions, admin-only review, and reports against unpublished/archived questions.
   - Documentation: Document learner/admin APIs, state transitions, optional unpublish behavior, report privacy, migration, and data ownership in `docs/api.md`, `docs/database.md`, and `docs/progress.md`.
 
-- [ ] **Admin review queue**
+- [ ] **Admin review queue** (implementation in progress)
   - API contract: Admin-only paginated queue with status/reason filters and deterministic ordering. Admins resolve or dismiss reports with a note; unpublishing is optional and explicit. Learners never read the admin queue or another learner's report.
   - Flyway: Reuse the report table unless a separately audited review-history table is required; any schema change uses Flyway. If review history is persisted, define account deletion/export treatment for user-authored notes.
   - Tests: Verify admin-only access, filters/pagination, valid and invalid transitions, notes, explicit unpublish action, and that unrelated published questions remain unchanged.
