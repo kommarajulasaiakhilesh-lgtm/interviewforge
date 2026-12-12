@@ -291,7 +291,7 @@ Implement each numbered item as a separate commit, run `mvn test` after each, up
   - Tests: Cover valid/invalid transitions, timestamp ordering, owner scoping, and history immutability.
   - Documentation: Specify transition rules, history response shape, and migration.
 
-- [ ] **Interview log per application**
+- [ ] **Interview log per application** (implementation complete; live PostgreSQL check pending)
   - API contract: Owner-only interview records include date, round type, free-text questions asked optionally linked to question-bank entries, and a self-reflection note.
   - Flyway: Add interview-log and asked-question tables or an equivalent normalized structure, with cascades and indexes; register all user-owned rows with Phase 22 export/deletion.
   - Tests: Cover owner isolation, date/type/note limits, optional question links, and export/deletion registration.

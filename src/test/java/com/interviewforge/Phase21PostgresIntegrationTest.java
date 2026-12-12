@@ -422,6 +422,44 @@ class Phase21PostgresIntegrationTest {
                 .andExpect(status().isNotFound());
     }
 
+    @Test
+    void applicationInterviewLogsArePrivateAndExportedWithOptionalQuestionLinks() throws Exception {
+        JsonNode owner = register(email());
+        JsonNode other = register(email());
+        MvcResult application = mvc.perform(post("/api/v1/applications").header("Authorization", bearer(owner))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"companyName\":\"Example\",\"roleTitle\":\"Backend Engineer\"}"))
+                .andExpect(status().isCreated()).andReturn();
+        UUID applicationId = UUID.fromString(objectMapper.readTree(application.getResponse().getContentAsString()).path("id").asText());
+        JsonNode bank = objectMapper.readTree(mvc.perform(get("/api/v1/questions").header("Authorization", bearer(owner)))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString());
+        UUID questionId = UUID.fromString(bank.path("content").get(0).path("id").asText());
+        String body = """
+                {"interviewAt":"%s","roundType":"TECHNICAL","reflectionNote":"I should structure trade-offs.",
+                 "questions":[{"questionText":"Explain the consistency model.","questionId":"%s"},
+                 {"questionText":"Describe a difficult production issue."}]}
+                """.formatted(Instant.now(), questionId);
+        MvcResult interview = mvc.perform(post("/api/v1/applications/{id}/interviews", applicationId)
+                        .header("Authorization", bearer(owner)).contentType(MediaType.APPLICATION_JSON).content(body))
+                .andExpect(status().isCreated()).andExpect(jsonPath("$.questions.length()").value(2))
+                .andExpect(jsonPath("$.questions[0].questionId").value(questionId.toString())).andReturn();
+        UUID interviewId = UUID.fromString(objectMapper.readTree(interview.getResponse().getContentAsString()).path("id").asText());
+
+        mvc.perform(get("/api/v1/applications/{id}/interviews", applicationId).header("Authorization", bearer(owner)))
+                .andExpect(status().isOk()).andExpect(jsonPath("$[0].reflectionNote").value("I should structure trade-offs."));
+        mvc.perform(get("/api/v1/applications/{id}/interviews/{interviewId}", applicationId, interviewId)
+                        .header("Authorization", bearer(other)))
+                .andExpect(status().isNotFound());
+        mvc.perform(post("/api/v1/applications/{id}/interviews", applicationId)
+                        .header("Authorization", bearer(owner)).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"interviewAt\":\"" + Instant.now() + "\",\"roundType\":\""
+                                + "R".repeat(41) + "\"}"))
+                .andExpect(status().isBadRequest());
+        mvc.perform(get("/api/v1/users/me/export").header("Authorization", bearer(owner)))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.data.applicationInterviews.length()").value(1))
+                .andExpect(jsonPath("$.data.applicationInterviewQuestions.length()").value(2));
+    }
+
     private JsonNode register(String email) throws Exception {
         MvcResult result = mvc.perform(post("/api/v1/auth/register")
                         .contentType(MediaType.APPLICATION_JSON)

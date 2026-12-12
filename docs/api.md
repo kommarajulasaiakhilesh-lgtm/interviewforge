@@ -390,3 +390,12 @@ All application routes require authentication and are scoped to the caller. Comp
 Company name is limited to 160 characters, role title to 200, notes to 5,000, and outcome to 2,000. Source URL/date must be provided together; URL must be a valid HTTP(S) URL and retrieval date cannot be in the future. Applied date cannot be in the future. When source metadata exists, `sourceFreshness` is `RECENTLY_RETRIEVED` for the last 30 days and `REVIEW_DUE` afterwards; this does not assert that a job is still open.
 
 Stage history is append-only; there is no endpoint to edit or delete individual entries. The initial stage creates an entry with no `fromStage`. Allowed transitions are forward-only: `APPLIED` → `SCREEN`, `TECHNICAL`, `ONSITE`, `REJECTED`, or `WITHDRAWN`; `SCREEN` → `TECHNICAL`, `ONSITE`, `OFFER`, `REJECTED`, or `WITHDRAWN`; `TECHNICAL` → `ONSITE`, `OFFER`, `REJECTED`, or `WITHDRAWN`; `ONSITE` → `OFFER`, `REJECTED`, or `WITHDRAWN`; `OFFER` → `REJECTED` or `WITHDRAWN`. `REJECTED` and `WITHDRAWN` are terminal. Skipping interview rounds is allowed, but moving backward or repeating the current stage is rejected.
+
+### Application interview logs
+
+- `POST /api/v1/applications/{applicationId}/interviews` — add an interview record with `interviewAt` (ISO-8601 timestamp), `roundType` (1–40 characters), optional `reflectionNote` (up to 5,000 characters), and up to 30 question entries. Each entry requires a `questionText` (up to 2,000 characters) and may include a `questionId` for a currently published question.
+- `GET /api/v1/applications/{applicationId}/interviews` and `GET /api/v1/applications/{applicationId}/interviews/{interviewId}` — list/read only the authenticated owner's logs.
+- `PUT /api/v1/applications/{applicationId}/interviews/{interviewId}` — replace the record and its asked-question entries.
+- `DELETE /api/v1/applications/{applicationId}/interviews/{interviewId}` — permanently delete the log (204).
+
+Question text is retained as the learner's snapshot even when linked to a catalog question; if that catalog question is later deleted, the optional link becomes null. Interview notes and questions are private, owner-scoped, included in account JSON export, and cascaded on account/application deletion.
