@@ -28,13 +28,16 @@ The API listens on `http://localhost:8080`. Its health endpoint is `http://local
 
 Run backend unit tests from the repository root with `mvn test`. Run frontend type checking and a production build from `frontend/` with `node node_modules/typescript/bin/tsc --noEmit` and `npm run build`.
 
-PostgreSQL-backed integration tests cover registration/login, owner isolation for weekly goals and reminder preferences, and reminder feed/read behavior. They need no Docker. Create a separate disposable database (for example, `interviewforge_test`) and point the Spring `postgres-test` profile at it through `IT_DB_URL`, `IT_DB_USERNAME`, and `IT_DB_PASSWORD`; Flyway applies the schema and Hibernate validates it. Keep this database separate from development data. In PowerShell, set those three environment variables and run:
+PostgreSQL-backed integration tests cover registration/login, owner isolation for weekly goals and reminder preferences, and reminder feed/read behavior. They use the locally installed PostgreSQL and need no Docker. Create a separate test database named `interviewforge_test`, then set `IT_DB_URL`, `IT_DB_USERNAME`, and `IT_DB_PASSWORD` in PowerShell:
 
 ```powershell
+$env:IT_DB_URL = "jdbc:postgresql://localhost:5432/interviewforge_test"
+$env:IT_DB_USERNAME = "your_test_database_user"
+$env:IT_DB_PASSWORD = "your_test_database_password"
 mvn -Dtest=Phase21PostgresIntegrationTest test
 ```
 
-The PostgreSQL integration class is skipped when `IT_DB_URL` is not set. It uses transactional MockMvc requests so test account and reminder records roll back. A live Phase 21 smoke check still needs to be run after the local PostgreSQL service is available.
+**Safety:** Flyway runs against whatever database `IT_DB_URL` names. Point it only at the dedicated `interviewforge_test` database, never at the development database. The integration class is skipped when `IT_DB_URL` is not set. It uses transactional MockMvc requests so test account and reminder records roll back. A live Phase 21 smoke check still needs to be run after the local PostgreSQL service is available.
 
 Set `APP_CORS_ALLOWED_ORIGINS` to the exact origin used by the Lovable frontend when you begin that work. Use comma-separated origins if needed.
 

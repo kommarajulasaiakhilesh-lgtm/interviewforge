@@ -2,9 +2,9 @@
 
 ## Current state — 2026-12-12
 
-- Phase 21 backend endpoints and V23 migration are implemented. The latest `mvn test` run passed all 27 unit tests; the three PostgreSQL integration tests compiled and were skipped because `IT_DB_URL` is unset. The fixes for bearer-filter registration and PostgreSQL timestamp binding are pushed in `c215994`.
-- Added Docker-free PostgreSQL integration coverage for registration/login, weekly-goal and reminder-preference owner isolation, reminder feed isolation, and marking reminders read. The tests run under the `postgres-test` Spring profile against a dedicated database using `IT_DB_URL`, `IT_DB_USERNAME`, and `IT_DB_PASSWORD`; see the README. They have not yet been run because PostgreSQL was unavailable in the latest shell session.
-- Phase 21 live closeout is still pending: start PostgreSQL, apply/check Flyway through V23, confirm Hibernate schema validation, and run the authenticated goal/reminder flow. The current environment could not access the PostgreSQL service.
+- Phase 21 backend endpoints and V23 migration are implemented. On 2026-12-12, `mvn test` completed with 30 tests run: 27 passed, 0 failed, 0 errored, and 3 PostgreSQL integration tests skipped. All three `IT_DB_*` environment variables were absent, so the integration tests did not connect to PostgreSQL. No health check was run during this verification.
+- Added Docker-free PostgreSQL integration coverage for registration/login, weekly-goal and reminder-preference owner isolation, reminder feed isolation, and marking reminders read. The tests run under the `postgres-test` Spring profile against a dedicated database using `IT_DB_URL`, `IT_DB_USERNAME`, and `IT_DB_PASSWORD`; see the README.
+- Phase 21 live closeout remains pending: with PostgreSQL available, apply/check Flyway through V23, confirm Hibernate schema validation, and run the authenticated goal/reminder flow. Do not describe the live check as passed until those steps run.
 - Phase 20 remains partial: challenge catalog and timed sessions exist; isolated submissions/results are deferred. Phase 21's Lovable UI is also pending, consistent with the backend-first plan.
 - Phase 22 is planned, not started: login/register throttling, expired/revoked session cleanup, password change with other-session revocation, account deletion and data cascade, user-owned data export, and private admin provisioning.
 - Keep the unrelated untracked files named “Copy” untouched. Commit and push only intentional project files after verification.

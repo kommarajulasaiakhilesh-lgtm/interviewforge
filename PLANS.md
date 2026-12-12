@@ -198,3 +198,51 @@ The first Phase 20 increment is the Flyway-backed exercise catalog and owner-sco
 - Progress milestones are calculated from owner-scoped history and explain their criteria.
 - In-app reminders work without a paid email/SMS provider; external delivery is an optional later integration.
 - Time zone, quiet-hour, deletion, and notification privacy behavior are documented.
+
+## Phase 22 acceptance checklist — Account security and data lifecycle (planning only)
+
+- [ ] **Application-level login and registration throttling**
+  - API contract: Preserve `POST /api/v1/auth/login` and `POST /api/v1/auth/register`; return a generic `429 Too Many Requests` response and `Retry-After` when a configured limit is reached. Do not reveal whether an email is registered. Limits and windows come from external configuration, never hard-coded secrets.
+  - Flyway: No migration if throttling is process-local. If shared/persistent counters are selected, add a Flyway migration for their bounded, expiring state; never use Hibernate schema generation.
+  - Tests: Cover threshold, reset/window expiry, generic error response, and limits for both endpoints. Verify configuration validation and ensure tests cannot send real email or expose credentials.
+  - Documentation: Explain configuration, scope (single instance or shared), defaults, response headers, and operational limits.
+
+- [ ] **Expired and revoked session cleanup**
+  - API contract: No public endpoint; cleanup runs as an internal scheduled task or explicit maintenance command and never changes the per-request rejection of expired/revoked sessions.
+  - Flyway: Add indexes or other schema changes only when query plans/retention design require them; use a Flyway migration. Keep session data owned by its account with an appropriate foreign key.
+  - Tests: With a controllable clock and PostgreSQL, verify expired and revoked sessions are removed according to the selected retention policy while active sessions remain valid.
+  - Documentation: State cleanup schedule, retention period, operational invocation/monitoring, and how cleanup interacts with account export/deletion.
+
+- [ ] **Password change and session revocation**
+  - API contract: Add authenticated `PUT /api/v1/users/me/password` accepting `currentPassword` and validated `newPassword`; return `204` on success and a sanitized validation/authentication error otherwise. Revoke the user's other sessions after a successful change; the behavior of the current session is an open decision.
+  - Flyway: No migration expected if the existing password hash and session tables suffice. Any added password-change metadata requires a Flyway migration.
+  - Tests: Verify current-password checking, new-password validation, successful login with the new password, rejection of the old password, and revocation of the intended sessions.
+  - Documentation: Document the request, status/errors, password rules, and which sessions remain active.
+
+- [ ] **Account deletion and user-owned data export**
+  - API contract: Add authenticated `DELETE /api/v1/users/me` and `GET /api/v1/users/me/export`. Deletion can affect only the caller's account and owner-scoped data. Export returns only that caller's data in a documented, versioned format; it must exclude password hashes, bearer tokens, and other users' records.
+  - Flyway: Audit every account-owned table and add/repair foreign keys and deletion behavior through Flyway. Include new export metadata/schema only if required by the chosen export design. Hibernate remains `validate`.
+  - Tests: Use PostgreSQL to verify owner isolation, completeness of export for each supported domain, absence of secrets/other users' data, and deletion behavior across all owner-scoped tables. Verify sessions stop authenticating after deletion.
+  - Documentation: Specify hard/soft deletion behavior, retention and backup limits, export format/version/content, deletion response, and recovery limitations.
+
+- [ ] **Trusted administrator provisioning (not a public endpoint)**
+  - API contract: Do not add a public registration role field or public role-promotion route. Define a trusted offline/deployment-only provisioning workflow; if an authenticated admin API is later selected, explicitly scope it to existing admins and require audited authorization.
+  - Flyway: No migration expected while the existing role model suffices. Any audit/provisioning record or constraint requires a Flyway migration.
+  - Tests: Verify public registration always creates `STUDENT`, clients cannot self-select `ADMIN`, and only the approved trusted workflow can provision an admin account.
+  - Documentation: Describe approved operator access, audit trail, initial bootstrap/recovery procedure, and secret handling without embedding credentials in source.
+
+- [ ] **Ongoing deletion/export coverage rule**
+  - API contract: Every later phase that adds user-owned data must include that data in `DELETE /api/v1/users/me` and `GET /api/v1/users/me/export`, or explicitly document why it is excluded.
+  - Flyway: New owner-scoped tables must declare their ownership and deletion foreign keys in a Flyway migration; update any export registry/schema version when export shape changes.
+  - Tests: Add each new owner-scoped table to deletion and export regression tests in the same phase; a completeness check must fail if a registered owned-data domain is missing either behavior.
+  - Documentation: Update the ownership/deletion/export inventory and API export schema with every later phase.
+
+### Open decisions before Phase 22 implementation
+
+- What request limits and time windows should apply to login and registration, and should throttling be per process, per IP, per normalized account identifier, or shared across instances?
+- How long should expired and revoked session records be retained, and how often should cleanup run?
+- Should account deletion be hard deletion or soft deletion, and what retention exceptions apply to backups or legal records?
+- Should export be synchronous JSON or an archive, which domains are included, and should downloads expire?
+- After password change, should the current session remain active or should all sessions be revoked?
+- Should admin provisioning use a one-time deployment command, a restricted operator tool, or an authenticated admin workflow with audit logging?
+- Do account deletion or throttle counters require schema changes after these choices are made?
