@@ -20,14 +20,17 @@ import org.springframework.transaction.annotation.Transactional;
 public class ReminderService {
     private final InAppReminderRepository reminders;
     private final GoalService goals;
+    private final ApplicationInterviewReminderCoordinator applicationInterviewReminders;
 
-    public ReminderService(InAppReminderRepository reminders, GoalService goals) {
-        this.reminders = reminders; this.goals = goals;
+    public ReminderService(InAppReminderRepository reminders, GoalService goals,
+            ApplicationInterviewReminderCoordinator applicationInterviewReminders) {
+        this.reminders = reminders; this.goals = goals; this.applicationInterviewReminders = applicationInterviewReminders;
     }
 
     public ReminderFeed feed(UUID userId, boolean unreadOnly) {
         UserReminderPreferences pref = goals.preference(userId);
         if (pref.isEnabled()) createDueReminders(userId, pref);
+        applicationInterviewReminders.reconcile(userId);
         Instant now = goals.now();
         List<InAppReminder> rows = unreadOnly
                 ? reminders.findTop50ByUserIdAndReadAtIsNullAndScheduledAtLessThanEqualOrderByScheduledAtDesc(userId, now)
@@ -81,6 +84,10 @@ public class ReminderService {
     private void add(UUID userId, String type, String title, String message, String key,
             UserReminderPreferences pref, ZoneId zone) {
         if (reminders.existsByUserIdAndDedupeKey(userId, key)) return;
+        if (type.equals("INTERVIEW_DATE")) {
+            LocalDate interviewDate = LocalDate.parse(key.substring("interview-date:".length()));
+            if (applicationInterviewReminders.hasApplicationReminderOnDate(userId, interviewDate)) return;
+        }
         Instant now = goals.now();
         Instant delivery = afterQuietHours(now, pref, zone);
         reminders.save(new InAppReminder(userId, type, title, message, key, delivery, now));

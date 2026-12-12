@@ -6,6 +6,7 @@ import com.interviewforge.application.ApplicationDtos.Response;
 import com.interviewforge.application.ApplicationDtos.StageHistoryResponse;
 import com.interviewforge.application.ApplicationDtos.UpdateRequest;
 import com.interviewforge.questionbank.ResourceNotFoundException;
+import com.interviewforge.goal.ApplicationInterviewReminderCoordinator;
 import java.net.URI;
 import java.sql.ResultSet;
 import java.sql.SQLException;
@@ -25,8 +26,12 @@ public class ApplicationService {
             + "stage,applied_on,interview_on,notes,outcome,created_at,updated_at FROM job_applications ";
     private static final RowMapper<Response> MAPPER = ApplicationService::map;
     private final JdbcTemplate jdbc;
+    private final ApplicationInterviewReminderCoordinator interviewReminders;
 
-    public ApplicationService(JdbcTemplate jdbc) { this.jdbc = jdbc; }
+    public ApplicationService(JdbcTemplate jdbc, ApplicationInterviewReminderCoordinator interviewReminders) {
+        this.jdbc = jdbc;
+        this.interviewReminders = interviewReminders;
+    }
 
     @Transactional
     public Response create(UUID userId, CreateRequest request) {
@@ -43,6 +48,7 @@ public class ApplicationService {
         ApplicationStage initialStage = request.stage() == null ? ApplicationStage.APPLIED : request.stage();
         jdbc.update("INSERT INTO application_stage_history(id,application_id,user_id,from_stage,to_stage,changed_at) "
                 + "VALUES (?,?,?,NULL,?,?)", UUID.randomUUID(), id, userId, initialStage.name(), now);
+        interviewReminders.reconcile(userId);
         return get(userId, id);
     }
 
@@ -76,6 +82,7 @@ public class ApplicationService {
                 cleanUrl(request.sourceUrl()), request.sourceRetrievedOn(), request.appliedOn(), request.interviewOn(),
                 clean(request.notes()), clean(request.outcome()), Instant.now(), userId, applicationId);
         if (count == 0) throw new ResourceNotFoundException("Application", applicationId);
+        interviewReminders.reconcile(userId);
         return get(userId, applicationId);
     }
 
@@ -83,6 +90,7 @@ public class ApplicationService {
     public void delete(UUID userId, UUID applicationId) {
         if (jdbc.update("DELETE FROM job_applications WHERE user_id=? AND id=?", userId, applicationId) == 0)
             throw new ResourceNotFoundException("Application", applicationId);
+        interviewReminders.reconcile(userId);
     }
 
     @Transactional(readOnly = true)
@@ -107,6 +115,7 @@ public class ApplicationService {
         UUID historyId = UUID.randomUUID();
         jdbc.update("INSERT INTO application_stage_history(id,application_id,user_id,from_stage,to_stage,change_note,changed_at) "
                 + "VALUES (?,?,?,?,?,?,?)", historyId, applicationId, userId, current.name(), target.name(), clean(note), now);
+        interviewReminders.reconcile(userId);
         return new StageHistoryResponse(historyId, current, target, clean(note), now);
     }
 

@@ -460,6 +460,58 @@ class Phase21PostgresIntegrationTest {
                 .andExpect(jsonPath("$.data.applicationInterviewQuestions.length()").value(2));
     }
 
+    @Test
+    void applicationInterviewRemindersRespectPreferencesAndReconcileDateChangesAndCancellation() throws Exception {
+        JsonNode owner = register(email());
+        String token = bearer(owner);
+        mvc.perform(put("/api/v1/reminders/preferences").header("Authorization", token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"enabled\":true,\"timeZone\":\"UTC\",\"weeklyGoalReminders\":false,"
+                                + "\"interviewDateReminders\":true,\"interviewDaysBefore\":7}"))
+                .andExpect(status().isOk());
+        LocalDate interviewDate = LocalDate.now().plusDays(3);
+        MvcResult application = mvc.perform(post("/api/v1/applications").header("Authorization", token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"companyName\":\"Example\",\"roleTitle\":\"Engineer\","
+                                + "\"interviewOn\":\"" + interviewDate + "\"}"))
+                .andExpect(status().isCreated()).andReturn();
+        UUID applicationId = UUID.fromString(objectMapper.readTree(application.getResponse().getContentAsString()).path("id").asText());
+
+        mvc.perform(get("/api/v1/reminders").header("Authorization", token))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.reminders.length()").value(1))
+                .andExpect(jsonPath("$.reminders[0].type").value("APPLICATION_INTERVIEW"));
+        mvc.perform(get("/api/v1/reminders").header("Authorization", token))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.reminders.length()").value(1));
+
+        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch("/api/v1/users/me/preparation")
+                        .header("Authorization", token).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"interviewDate\":\"" + interviewDate + "\"}"))
+                .andExpect(status().isOk());
+        mvc.perform(get("/api/v1/reminders").header("Authorization", token))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.reminders.length()").value(1));
+        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch("/api/v1/users/me/preparation")
+                        .header("Authorization", token).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"interviewDate\":null}"))
+                .andExpect(status().isOk());
+
+        LocalDate changedDate = LocalDate.now().plusDays(5);
+        mvc.perform(put("/api/v1/applications/{id}", applicationId).header("Authorization", token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"companyName\":\"Example\",\"roleTitle\":\"Engineer\",\"interviewOn\":\""
+                                + changedDate + "\"}"))
+                .andExpect(status().isOk());
+        mvc.perform(get("/api/v1/reminders").header("Authorization", token))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.reminders.length()").value(1))
+                .andExpect(jsonPath("$.reminders[0].message").value(org.hamcrest.Matchers.containsString(changedDate.toString())));
+
+        mvc.perform(put("/api/v1/applications/{id}", applicationId).header("Authorization", token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"companyName\":\"Example\",\"roleTitle\":\"Engineer\"}"))
+                .andExpect(status().isOk());
+        mvc.perform(get("/api/v1/reminders").header("Authorization", token))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.reminders.length()").value(0));
+    }
+
     private JsonNode register(String email) throws Exception {
         MvcResult result = mvc.perform(post("/api/v1/auth/register")
                         .contentType(MediaType.APPLICATION_JSON)

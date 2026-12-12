@@ -345,6 +345,8 @@ All endpoints require authentication and use the authenticated account's records
 
 No email/SMS/push provider is used. Quiet hours delay the in-app reminder's scheduled visibility; reminders are surfaced when the authenticated client next reads the feed.
 
+The same feed may include `APPLICATION_INTERVIEW` reminders for an application with `interviewOn` within the configured interview reminder window. They respect the existing enabled, time zone, quiet-hours, and interview-date preferences. A unique user/application-date constraint and stable reconciliation prevent duplicates. Changing or clearing an application's interview date updates/removes its application reminder; moving an application to `REJECTED` or `WITHDRAWN` removes it. If a profile interview-date reminder already covers that same date, the application-specific duplicate is suppressed. Deleting the application cascades its linked reminder.
+
 ## Bookmark lists (Phase 23)
 
 All endpoints require authentication and scope list and bookmark reads/writes to the bearer-token owner. List names are required, trimmed, and limited to 80 characters; each user may create up to 20 lists. Each question can appear once in a list. A private note is optional and limited to 2,000 characters.

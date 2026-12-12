@@ -20,7 +20,7 @@ This roadmap reflects the current repository state. “Implemented” describes 
 | 21 | Weekly goals and in-app reminders | Backend implemented. Focused unit tests pass and PostgreSQL integration tests are added. Fresh live migration/schema/API verification is pending PostgreSQL availability; Lovable UI is pending |
 | 22 | Account security and data lifecycle | In progress: login/register throttling and export/password-confirmed deletion implemented; session cleanup, password change, admin bootstrap, and live PostgreSQL checks remain. Detailed checklist in `PLANS.md` |
 | 23 | Learner study tools | Implemented in backend code: bookmark lists, learner question reports, and admin review queue. Live PostgreSQL verification remains pending. |
-| 24 | Interview and application tracker | In progress: applications, append-only stage history/transitions, and private interview logs are implemented in code. Application reminders remain; PostgreSQL verification is pending. |
+| 24 | Interview and application tracker | Backend implementation complete: applications, append-only stage history/transitions, private interview logs, and reconciled application interview reminders. Live PostgreSQL verification is pending. |
 | 25 | Admin content tooling | Planned: validated bulk question imports and privacy-preserving aggregated content analytics |
 | 26a | STAR coverage and interviewer questions | Planned: owner-scoped story coverage map, curated questions, and personal shortlists |
 | 26b | Trade-off journal and constraint drills | Planned: private case reflections and authored constraint variations |

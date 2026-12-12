@@ -275,29 +275,29 @@ Implement one numbered item per commit, run `mvn test` after each item, update A
   - Tests: Verify admin-only access, filters/pagination, valid and invalid transitions, notes, explicit unpublish action, and that unrelated published questions remain unchanged.
   - Documentation: Explain permissions, filters, transition responses, and unpublish semantics in the same docs updated for reports.
 
-## Phase 24 acceptance checklist — Interview and application tracker (in progress)
+## Phase 24 acceptance checklist — Interview and application tracker (implementation complete; live PostgreSQL check pending)
 
 Implement each numbered item as a separate commit, run `mvn test` after each, update `docs/api.md`, `docs/database.md`, and `docs/progress.md` in the same commits, then push to `main`.
 
-- [ ] **Applications** (implementation complete; live PostgreSQL check pending)
+- [x] **Applications** (implementation complete; live PostgreSQL check pending)
   - API contract: Owner-only CRUD for applications with free-text company and role title, optional links to catalog company/role, optional source URL plus retrieval date under Phase 18 validation rules, stage (`APPLIED`, `SCREEN`, `TECHNICAL`, `ONSITE`, `OFFER`, `REJECTED`, `WITHDRAWN`), dates, notes, and outcome. Never claim a vacancy is open.
   - Flyway: Add the application table, owner and optional catalog references, stage/date constraints, and owner/stage indexes. Register the owner table with Phase 22 export/deletion.
   - Tests: Cover owner isolation, field and source pairing/validation, bounds, allowed catalog associations, and input limits.
   - Documentation: Document CRUD DTOs, source freshness, stage values, migration, and privacy.
 
-- [ ] **Stage history and transitions** (implementation complete; live PostgreSQL check pending)
+- [x] **Stage history and transitions** (implementation complete; live PostgreSQL check pending)
   - API contract: Stage changes create immutable timestamped history entries and follow a documented transition policy; clients cannot rewrite history directly.
   - Flyway: Add stage-history table and constraints/indexes with owner/application references; register it with Phase 22 export/deletion.
   - Tests: Cover valid/invalid transitions, timestamp ordering, owner scoping, and history immutability.
   - Documentation: Specify transition rules, history response shape, and migration.
 
-- [ ] **Interview log per application** (implementation complete; live PostgreSQL check pending)
+- [x] **Interview log per application** (implementation complete; live PostgreSQL check pending)
   - API contract: Owner-only interview records include date, round type, free-text questions asked optionally linked to question-bank entries, and a self-reflection note.
   - Flyway: Add interview-log and asked-question tables or an equivalent normalized structure, with cascades and indexes; register all user-owned rows with Phase 22 export/deletion.
   - Tests: Cover owner isolation, date/type/note limits, optional question links, and export/deletion registration.
   - Documentation: Describe interview log contract, private text handling, and relationships.
 
-- [ ] **Application interview reminders**
+- [x] **Application interview reminders** (implementation complete; live PostgreSQL check pending)
   - API contract: Link scheduled application interview dates to the Phase 21 in-app reminder system and avoid duplicate reminders. Changes/cancellation must not leave an incorrect active reminder.
   - Flyway: Reuse `in_app_reminders` and its dedupe key where possible; add schema only through Flyway when a stable application/interview reference is needed. Register any new owner-owned tables with Phase 22.
   - Tests: Cover reminder generation, date changes, cancellation, owner isolation, and deduplication against existing Phase 21 reminders.
