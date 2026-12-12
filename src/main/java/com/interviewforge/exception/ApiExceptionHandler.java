@@ -3,6 +3,7 @@ package com.interviewforge.exception;
 import com.interviewforge.auth.EmailAlreadyRegisteredException;
 import com.interviewforge.auth.InvalidCredentialsException;
 import com.interviewforge.auth.PasswordTooLongException;
+import com.interviewforge.auth.TooManyRequestsException;
 import com.interviewforge.questionbank.ResourceNotFoundException;
 import com.interviewforge.practice.InsufficientQuestionsException;
 import com.interviewforge.workplacecase.DuplicateWorkplaceCaseSlugException;
@@ -12,6 +13,8 @@ import java.util.stream.Collectors;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
@@ -36,6 +39,15 @@ public class ApiExceptionHandler {
     @ExceptionHandler(InvalidCredentialsException.class)
     ProblemDetail handleInvalidCredentials(InvalidCredentialsException exception, HttpServletRequest request) {
         return problem(HttpStatus.UNAUTHORIZED, "Invalid credentials", "The email or password is incorrect.", request);
+    }
+
+    @ExceptionHandler(TooManyRequestsException.class)
+    ResponseEntity<ProblemDetail> handleTooManyRequests(TooManyRequestsException exception, HttpServletRequest request) {
+        ProblemDetail detail = problem(HttpStatus.TOO_MANY_REQUESTS, "Too many requests",
+                "Too many requests. Try again later.", request);
+        return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS)
+                .header(HttpHeaders.RETRY_AFTER, Long.toString(exception.getRetryAfterSeconds()))
+                .body(detail);
     }
 
     @ExceptionHandler(PasswordTooLongException.class)

@@ -43,7 +43,7 @@ Set `APP_CORS_ALLOWED_ORIGINS` to the exact origin used by the Lovable frontend 
 
 ## Configuration
 
-The app reads `DB_URL`, `DB_USERNAME`, `DB_PASSWORD`, `PORT`, and `APP_CORS_ALLOWED_ORIGINS` from `.env` or the environment. `.env` is ignored by Git. The values in `.env.example` are placeholders; never commit a real credential.
+The app reads `DB_URL`, `DB_USERNAME`, `DB_PASSWORD`, `PORT`, `APP_CORS_ALLOWED_ORIGINS`, and auth-throttling settings from `.env` or the environment. `.env` is ignored by Git. The values in `.env.example` are local defaults/placeholders; never commit a real credential.
 
 ## Deployment
 

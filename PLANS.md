@@ -199,13 +199,13 @@ The first Phase 20 increment is the Flyway-backed exercise catalog and owner-sco
 - In-app reminders work without a paid email/SMS provider; external delivery is an optional later integration.
 - Time zone, quiet-hour, deletion, and notification privacy behavior are documented.
 
-## Phase 22 acceptance checklist — Account security and data lifecycle (planning only)
+## Phase 22 acceptance checklist — Account security and data lifecycle (in progress)
 
-Planning defaults in this checklist follow the user's recommendations. No Phase 22 implementation is authorized by this plan update.
+Planning defaults in this checklist follow the user's recommendations. Implement one security item at a time, run `mvn test`, update relevant docs/progress, and push reviewable increments to `main`.
 
-- [ ] **Application-level login and registration throttling**
+- [x] **Application-level login and registration throttling**
   - API contract: Keep `POST /api/v1/auth/login` and `POST /api/v1/auth/register`. Limit failed login attempts to 5 per 15 minutes per normalized email and 20 per 15 minutes per client IP; limit registration to 5 per hour per IP. Return `429 Too Many Requests`, a generic message, and `Retry-After` when limited. Login errors never reveal whether the email exists. Wrong-current-password attempts from password changes count against login throttling and return a generic error.
-  - Client IP: Use the socket's remote address by default. Honor forwarded client-IP headers only when the immediate proxy is explicitly trusted through configuration; reject/ignore untrusted forwarded values.
+  - Client IP: Use the socket's remote address by default. Honor forwarded client-IP headers only when the immediate proxy's exact IP is explicitly listed in `APP_SECURITY_TRUSTED_PROXY_IPS`; reject/ignore untrusted forwarded values.
   - Configuration: Make limits/windows configurable via environment-backed application properties, with no secrets or credentials in source. Use in-memory counters for the planned single-instance deployment. Document restart resets and that state is not shared across instances; continue recommending edge rate limits.
   - Flyway: No migration for in-memory counters. If implementation changes to shared/persistent counters, add a Flyway migration before enabling it; Hibernate stays `validate`.
   - Tests: Verify email/IP limits, registration IP limit, window expiry, `Retry-After`, generic responses, wrong-password accounting, trusted/untrusted proxy behavior, and configurable values. Do not log credentials or tokens.
@@ -245,9 +245,9 @@ Planning defaults in this checklist follow the user's recommendations. No Phase 
 
 ### Planning defaults and remaining decisions
 
-- Adopt the proposed throttle defaults (5 failed logins/15 minutes/email, 20/15 minutes/IP, 5 registrations/hour/IP), 7-day dead-session retention, in-memory single-instance counters, hard deletion, JSON export, and password confirmation for deletion/password change but not export.
+- Adopt the proposed throttle defaults (5 failed logins/15 minutes/email, 20/15 minutes/IP, 5 registrations/hour/IP), 7-day dead-session retention, hourly session cleanup, exact-IP trusted-proxy allowlist, in-memory single-instance counters, hard deletion, JSON export, and password confirmation for deletion/password change but not export.
 - Use one-time environment-backed admin bootstrap, disabled by default and inert once an admin exists; no public admin provisioning endpoint.
-- Before implementation, choose the cleanup job interval and exact trusted-proxy configuration format. Confirm backup retention/erasure limitations and any per-table anonymization exception for user-authored content.
+- Before account-deletion implementation, document the configured backup retention/erasure limitation. User-authored reports/notes default to deletion; any per-table anonymization exception must be explicitly justified.
 
 ## Later-phase ownership rule
 

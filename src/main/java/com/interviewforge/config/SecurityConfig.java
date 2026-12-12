@@ -1,7 +1,9 @@
 package com.interviewforge.config;
 
 import com.interviewforge.auth.BearerTokenFilter;
+import com.interviewforge.auth.AuthThrottleProperties;
 import jakarta.servlet.http.HttpServletResponse;
+import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.boot.web.servlet.FilterRegistrationBean;
@@ -19,6 +21,7 @@ import org.springframework.security.web.authentication.UsernamePasswordAuthentic
 
 @Configuration
 @EnableMethodSecurity
+@EnableConfigurationProperties(AuthThrottleProperties.class)
 public class SecurityConfig {
 
     @Bean

@@ -18,7 +18,7 @@ This roadmap reflects the current repository state. “Implemented” describes 
 | 19 | Voice mock interviews | Backend and frontend flows implemented; speech recognition runs in the browser and only consented transcript text is sent to the API |
 | 20 | Coding practice | Challenge catalog and timed sessions implemented. Submission, isolated execution, and results are not implemented; deferred until a safe external runner is selected |
 | 21 | Weekly goals and in-app reminders | Backend implemented. Focused unit tests pass and PostgreSQL integration tests are added. Fresh live migration/schema/API verification is pending PostgreSQL availability; Lovable UI is pending |
-| 22 | Account security and data lifecycle | Planned: configurable in-memory throttling, session cleanup, password change, hard account deletion, JSON data export, and one-time environment-backed admin bootstrap; detailed checklist in `PLANS.md` |
+| 22 | Account security and data lifecycle | In progress: login/register throttling implemented; session cleanup, password change, hard deletion/export, and one-time admin bootstrap remain. Detailed checklist in `PLANS.md` |
 | 23 | Learner study tools | Planned: private bookmark lists, question reports, and admin review queue |
 | 24 | Interview and application tracker | Planned: applications, stage history, interview logs, and deduplicated Phase 21 reminders |
 | 25 | Admin content tooling | Planned: validated bulk question imports and privacy-preserving aggregated content analytics |
@@ -35,4 +35,4 @@ This roadmap reflects the current repository state. “Implemented” describes 
 - [x] Commit and push the documentation and integration-test implementation increment.
 - [ ] Push any follow-up fixes after the live database verification.
 
-The integration tests use `IT_DB_URL`, `IT_DB_USERNAME`, and `IT_DB_PASSWORD` and should target a dedicated test database. See the README for the command. Phase 22 remains planned; implement it only after Phase 21's live closeout is verified.
+The integration tests use `IT_DB_URL`, `IT_DB_USERNAME`, and `IT_DB_PASSWORD` and should target a dedicated test database. See the README for the command. Phase 22 is now in progress; the live Phase 21 closeout remains pending and must still be verified when PostgreSQL is available.

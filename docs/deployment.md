@@ -24,7 +24,7 @@ Do not use the example placeholders in a deployed environment. Use a dedicated l
 - `/actuator/health/readiness` includes PostgreSQL and application readiness; use it to decide whether an instance should receive traffic.
 - `/actuator/info` reports build metadata and does not expose environment properties.
 
-Health routes are public for platform probes, but component details remain hidden. Put the service behind HTTPS and a trusted reverse proxy. The app honors forwarded headers for TLS detection; configure the proxy to overwrite forwarded headers supplied by clients. Capture application stdout/stderr in the hosting platform's log service. Avoid logging authorization headers, passwords, or request bodies.
+Health routes are public for platform probes, but component details remain hidden. Put the service behind HTTPS and a trusted reverse proxy. Forwarded-header processing is disabled in the app. If the proxy is explicitly trusted for login/register throttling, set `APP_SECURITY_TRUSTED_PROXY_IPS` to its exact peer IP address(es), and configure it to overwrite client-supplied `X-Forwarded-For`. Otherwise the API uses the direct socket peer. Configure HSTS at the TLS-terminating proxy. Capture application stdout/stderr in the hosting platform's log service. Avoid logging authorization headers, passwords, request bodies, or tokens.
 
 Configure automated PostgreSQL backups and periodically verify restore procedures. Alert on failed health checks, repeated startup/migration failures, elevated 5xx rates, and database capacity. The current API does not expose a Prometheus scrape endpoint.
 

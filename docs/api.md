@@ -41,11 +41,13 @@ Response (`201 Created`):
 }
 ```
 
-Duplicate email returns `409 Conflict`; invalid input returns `400 Bad Request`.
+Duplicate email returns `409 Conflict`; invalid input returns `400 Bad Request`. Registration is throttled per client IP. A limited request returns `429 Too Many Requests`, a generic problem detail, and a `Retry-After` header in seconds.
 
 ### Login
 
-`POST /api/v1/auth/login` accepts `{ "email": "...", "password": "..." }` and returns the same response shape as registration. Invalid credentials return `401 Unauthorized` with a generic message.
+`POST /api/v1/auth/login` accepts `{ "email": "...", "password": "..." }` and returns the same response shape as registration. Invalid credentials return `401 Unauthorized` with a generic message that does not reveal whether the email exists. Failed attempts are limited per normalized email and client IP. A limited request returns `429 Too Many Requests`, a generic problem detail, and `Retry-After` seconds.
+
+Default in-memory limits are 5 failed login attempts per 15 minutes per normalized email, 20 per 15 minutes per client IP, and 5 registration attempts per hour per IP. Limits/windows are configurable; see `.env.example`. The counters are process-local and reset on restart, so configure edge rate limiting before multi-instance/public deployment.
 
 ### Logout
 
