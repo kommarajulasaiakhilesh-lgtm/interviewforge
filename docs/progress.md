@@ -2,7 +2,7 @@
 
 ## Current state — 2026-12-12
 
-- Phase 21 backend endpoints and V23 migration are implemented. Latest `mvn test` (2026-12-12): 47 tests run, 38 passed, 0 failed, 0 errored, and 9 PostgreSQL integration tests skipped. `IT_DB_URL` is unset, so the integration tests did not connect to PostgreSQL. No health check was run during this verification.
+- Phase 21 backend endpoints and V23 migration are implemented. Latest `mvn test` (2026-12-12): 48 tests run, 38 passed, 0 failed, 0 errored, and 10 PostgreSQL integration tests skipped. `IT_DB_URL` is unset, so the integration tests did not connect to PostgreSQL. No health check was run during this verification.
 - Docker-free PostgreSQL integration coverage includes registration/login, reminder and goal owner isolation, account export/deletion, direct-owner schema registry, and bookmark behavior. These tests use the `postgres-test` Spring profile with a dedicated database configured through `IT_DB_URL`, `IT_DB_USERNAME`, and `IT_DB_PASSWORD`; see the README.
 - Phase 21 live closeout remains pending: with PostgreSQL available, apply/check Flyway through V23, confirm Hibernate schema validation, and run the authenticated goal/reminder flow. Do not describe the live check as passed until those steps run.
 - Phase 20 remains partial: challenge catalog and timed sessions exist; isolated submissions/results are deferred. Phase 21's Lovable UI is also pending, consistent with the backend-first plan.
@@ -205,3 +205,9 @@ Keep the agreed API-first Java backend and separate Lovable frontend. The first 
 - Learners can report active published questions as WRONG, UNCLEAR, OUTDATED, or OTHER with a required reason; they can page through and read only their own reports. A duplicate open report for the same question returns `409`; unpublished, archived, or inactive-topic questions return `404`.
 - Flyway V25 adds the report table, database check constraints, one-open-report partial unique index, owner/question cascades, reviewer anonymization on reviewer deletion, and queue/history indexes. Reports and learner-written reasons are registered for export/deletion; export omits the reviewer account ID.
 - Updated API/database/roadmap documentation. `mvn test`: 47 tests, 38 passed, 0 failed, 0 errored, 9 PostgreSQL integration tests skipped because `IT_DB_URL` is unset. V25, ownership isolation, and duplicate enforcement remain unverified against live PostgreSQL.
+
+## Phase 23 item 3 — admin report review queue (implementation complete; live PostgreSQL check pending)
+
+- Added admin-only paginated report queue with status/reason filters and stable ordering. Admins can resolve or dismiss an OPEN report with a required note; a repeated or invalid transition returns `409`. Unpublishing is an explicit request flag and affects only the reported question.
+- Added PostgreSQL integration coverage for student denial, filters, owner history, resolve/dismiss, transition rejection, and explicit unpublish behavior. API/database/progress docs describe the queue and privacy boundaries.
+- `mvn test`: 48 tests run, 38 passed, 0 failed, 0 errored, 10 PostgreSQL integration tests skipped because `IT_DB_URL` is unset. V25 and the queue transitions have not been exercised against live PostgreSQL.

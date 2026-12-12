@@ -269,7 +269,7 @@ Implement one numbered item per commit, run `mvn test` after each item, update A
   - Tests: Cover owner isolation, duplicate-open-report rejection, report state transitions, admin-only review, and reports against unpublished/archived questions.
   - Documentation: Document learner/admin APIs, state transitions, optional unpublish behavior, report privacy, migration, and data ownership in `docs/api.md`, `docs/database.md`, and `docs/progress.md`.
 
-- [ ] **Admin review queue** (implementation in progress)
+- [ ] **Admin review queue** (implementation complete; live PostgreSQL check pending)
   - API contract: Admin-only paginated queue with status/reason filters and deterministic ordering. Admins resolve or dismiss reports with a note; unpublishing is optional and explicit. Learners never read the admin queue or another learner's report.
   - Flyway: Reuse the report table unless a separately audited review-history table is required; any schema change uses Flyway. If review history is persisted, define account deletion/export treatment for user-authored notes.
   - Tests: Verify admin-only access, filters/pagination, valid and invalid transitions, notes, explicit unpublish action, and that unrelated published questions remain unchanged.

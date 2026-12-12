@@ -282,6 +282,66 @@ class Phase21PostgresIntegrationTest {
                 .andExpect(status().isNotFound());
     }
 
+    @Test
+    void adminReportQueueFiltersTransitionsAndUnpublishesOnlyWhenRequested() throws Exception {
+        JsonNode reporter = register(email());
+        JsonNode secondReporter = register(email());
+        JsonNode admin = register(email());
+        UUID adminId = UUID.fromString(admin.path("user").path("id").asText());
+        jdbc.update("UPDATE user_accounts SET role='ADMIN' WHERE id=?", adminId);
+
+        JsonNode bank = objectMapper.readTree(mvc.perform(get("/api/v1/questions")
+                        .header("Authorization", bearer(reporter)))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString());
+        UUID questionToUnpublish = UUID.fromString(bank.path("content").get(0).path("id").asText());
+        UUID questionToKeep = UUID.fromString(bank.path("content").get(1).path("id").asText());
+        String outdated = "{\"reasonType\":\"OUTDATED\",\"reason\":\"The version referenced is old.\"}";
+        String unclear = "{\"reasonType\":\"UNCLEAR\",\"reason\":\"The expected behavior is unclear.\"}";
+        MvcResult first = mvc.perform(post("/api/v1/questions/{id}/reports", questionToUnpublish)
+                        .header("Authorization", bearer(reporter)).contentType(MediaType.APPLICATION_JSON).content(outdated))
+                .andExpect(status().isCreated()).andReturn();
+        MvcResult second = mvc.perform(post("/api/v1/questions/{id}/reports", questionToKeep)
+                        .header("Authorization", bearer(secondReporter)).contentType(MediaType.APPLICATION_JSON).content(unclear))
+                .andExpect(status().isCreated()).andReturn();
+        UUID firstReport = UUID.fromString(objectMapper.readTree(first.getResponse().getContentAsString()).path("id").asText());
+        UUID secondReport = UUID.fromString(objectMapper.readTree(second.getResponse().getContentAsString()).path("id").asText());
+
+        mvc.perform(get("/api/v1/admin/question-reports").header("Authorization", bearer(reporter)))
+                .andExpect(status().isForbidden());
+        mvc.perform(get("/api/v1/admin/question-reports?status=OPEN&reason=OUTDATED")
+                        .header("Authorization", bearer(admin)))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.totalElements").value(1))
+                .andExpect(jsonPath("$.content[0].id").value(firstReport.toString()));
+
+        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch(
+                        "/api/v1/admin/question-reports/{id}", firstReport)
+                        .header("Authorization", bearer(admin)).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"status\":\"RESOLVED\",\"reviewNote\":\"Updated the source.\",\"unpublishQuestion\":true}"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.status").value("RESOLVED"))
+                .andExpect(jsonPath("$.reviewNote").value("Updated the source."));
+        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch(
+                        "/api/v1/admin/question-reports/{id}", firstReport)
+                        .header("Authorization", bearer(admin)).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"status\":\"DISMISSED\",\"reviewNote\":\"Second transition.\",\"unpublishQuestion\":false}"))
+                .andExpect(status().isConflict());
+        mvc.perform(get("/api/v1/questions/{id}", questionToUnpublish).header("Authorization", bearer(reporter)))
+                .andExpect(status().isNotFound());
+        mvc.perform(get("/api/v1/questions/{id}", questionToKeep).header("Authorization", bearer(reporter)))
+                .andExpect(status().isOk());
+        mvc.perform(get("/api/v1/users/me/question-reports/{id}", firstReport).header("Authorization", bearer(reporter)))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.reviewNote").value("Updated the source."));
+        mvc.perform(get("/api/v1/users/me/question-reports/{id}", firstReport).header("Authorization", bearer(secondReporter)))
+                .andExpect(status().isNotFound());
+
+        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch(
+                        "/api/v1/admin/question-reports/{id}", secondReport)
+                        .header("Authorization", bearer(admin)).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"status\":\"DISMISSED\",\"reviewNote\":\"No content change needed.\",\"unpublishQuestion\":false}"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.status").value("DISMISSED"));
+        mvc.perform(get("/api/v1/questions/{id}", questionToKeep).header("Authorization", bearer(reporter)))
+                .andExpect(status().isOk());
+    }
+
     private JsonNode register(String email) throws Exception {
         MvcResult result = mvc.perform(post("/api/v1/auth/register")
                         .contentType(MediaType.APPLICATION_JSON)

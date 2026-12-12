@@ -367,3 +367,10 @@ Missing or non-visible questions return `404`; a duplicate bookmark or list-coun
 - `GET /api/v1/users/me/question-reports/{reportId}` — read one of the caller's reports, including its status and any review note.
 
 Only active, published, non-archived questions can be reported; otherwise the API returns `404`. A partial unique database index allows at most one `OPEN` report per user/question; a second open report returns `409`. Resolved or dismissed reports remain in the owner's history and JSON export. Reports and review notes are deleted with the reporting account; removing a reviewer sets the reviewer reference to null. Admin transitions are restricted to the admin-only review endpoint.
+
+### Admin review queue
+
+- `GET /api/v1/admin/question-reports?status=OPEN&reason=WRONG&page=0&size=20` — admin-only, deterministic pagination; either filter may be omitted. Page size is 1–100. Open reports sort before closed reports, then oldest first.
+- `PATCH /api/v1/admin/question-reports/{reportId}` — admin-only body `{ "status": "RESOLVED", "reviewNote": "Corrected the explanation.", "unpublishQuestion": false }`. Status must be `RESOLVED` or `DISMISSED`, and a review note (1–2,000 characters) is required. Only `OPEN` reports can transition; a second transition returns `409`. `unpublishQuestion` defaults to false and must be explicitly true to set that question's `published` flag false.
+
+The queue omits reporter identity and is inaccessible to students (`403`). It does not expose bookmark private notes. A resolved report's note/status is visible to its owner in report history.
