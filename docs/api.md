@@ -57,6 +57,10 @@ Default in-memory limits are 5 failed login attempts per 15 minutes per normaliz
 
 - `GET /api/v1/users/me` requires a bearer token and returns the `user` object shown above.
 - `PATCH /api/v1/users/me` requires a bearer token and accepts `{ "displayName": "New name" }`; it returns the updated user object.
+- `GET /api/v1/users/me/export` returns a versioned JSON snapshot of the authenticated user's profile and owned learning data. Password hashes, token material, and other users' rows are excluded; export needs no password confirmation.
+- `DELETE /api/v1/users/me` requires `{ "passwordConfirmation": "..." }`, hard-deletes the account and cascading owner rows, and returns `204 No Content`. A wrong password returns a generic `401`. The current bearer session is deleted with the account.
+
+The export response contains `schemaVersion: 1`, `exportedAt`, a minimal `account` object (ID, email, role, creation time), and `data` keyed by owned-data domain. The server registry in `OwnedDataRegistry` defines each account-owned table's export query or explicit exclusion. Exported row fields use camelCase. This is a snapshot of the user's data, not a backup of shared catalog content.
 
 Send the token in `Authorization: Bearer <accessToken>`. Tokens expire after 12 hours. Protected routes return `401 Unauthorized` when the token is missing, invalid, expired, or revoked. Error bodies use `application/problem+json`.
 
@@ -340,3 +344,18 @@ All endpoints require authentication and use the authenticated account's records
 - `PATCH /api/v1/reminders/{reminderId}/read` — mark an owned reminder read.
 
 No email/SMS/push provider is used. Quiet hours delay the in-app reminder's scheduled visibility; reminders are surfaced when the authenticated client next reads the feed.
+
+## Bookmark lists (Phase 23)
+
+All endpoints require authentication and scope list and bookmark reads/writes to the bearer-token owner. List names are required, trimmed, and limited to 80 characters; each user may create up to 20 lists. Each question can appear once in a list. A private note is optional and limited to 2,000 characters.
+
+- `GET /api/v1/bookmark-lists` — list the caller's lists and bookmark counts.
+- `POST /api/v1/bookmark-lists` — create `{ "name": "Revise before interview" }` (201).
+- `PATCH /api/v1/bookmark-lists/{listId}` — rename a list with `{ "name": "..." }`.
+- `DELETE /api/v1/bookmark-lists/{listId}` — delete the list and its bookmarks (204).
+- `GET /api/v1/bookmark-lists/{listId}/questions` — list saved published-question summaries and private notes.
+- `POST /api/v1/bookmark-lists/{listId}/questions` — add `{ "questionId": "<uuid>", "privateNote": "..." }` (201).
+- `PATCH /api/v1/bookmark-lists/{listId}/questions/{questionId}` — replace/clear the private note using `{ "privateNote": "..." }`.
+- `DELETE /api/v1/bookmark-lists/{listId}/questions/{questionId}` — remove a bookmark (204).
+
+Missing or non-visible questions return `404`; a duplicate bookmark or list-count limit returns `409`. Another owner's list is indistinguishable from a missing list. Notes are visible only to their owner and are included in that user's JSON export. Account deletion cascades to lists and bookmarks.

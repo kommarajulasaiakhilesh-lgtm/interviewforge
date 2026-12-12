@@ -253,11 +253,11 @@ Planning defaults in this checklist follow the user's recommendations. Implement
 
 Phases 23, 24, and 26 add learner-owned records. Do not implement their persistence until Phase 22 has implemented the account deletion/export registry. Every new user-owned table must be registered in the same phase with its deletion behavior and JSON export inclusion/exclusion. Keep shared admin-authored content outside account deletion.
 
-## Phase 23 acceptance checklist — Learner study tools (planned)
+## Phase 23 acceptance checklist — Learner study tools (in progress)
 
 Implement one numbered item per commit, run `mvn test` after each item, update API/database/progress docs in the same commit, and push each completed commit to `main`.
 
-- [ ] **Bookmark lists**
+- [ ] **Bookmark lists** (implementation in progress)
   - API contract: Authenticated owner-only API to create, rename, list, read, and delete named lists; add/remove published questions; keep an optional private note per list/question bookmark. Return DTOs only. Enforce a maximum number of lists per owner and a maximum note length. Reject attempts to add unpublished or archived questions; never leak private notes to another owner or admin report views.
   - Flyway: Add list and bookmark tables, owner/question foreign keys, uniqueness constraints for a question within a list, and feed indexes. User-owned tables use account cascades and are registered with Phase 22 export/deletion.
   - Tests: Cover owner isolation, list and note limits, duplicate handling, add/remove behavior, and unpublished/archived question handling.

@@ -6,6 +6,9 @@ import com.interviewforge.auth.PasswordTooLongException;
 import com.interviewforge.auth.TooManyRequestsException;
 import com.interviewforge.questionbank.ResourceNotFoundException;
 import com.interviewforge.practice.InsufficientQuestionsException;
+import com.interviewforge.user.PasswordConfirmationFailedException;
+import com.interviewforge.studytools.BookmarkListLimitException;
+import com.interviewforge.studytools.DuplicateBookmarkException;
 import com.interviewforge.workplacecase.DuplicateWorkplaceCaseSlugException;
 import jakarta.servlet.http.HttpServletRequest;
 import java.net.URI;
@@ -41,6 +44,11 @@ public class ApiExceptionHandler {
         return problem(HttpStatus.UNAUTHORIZED, "Invalid credentials", "The email or password is incorrect.", request);
     }
 
+    @ExceptionHandler(PasswordConfirmationFailedException.class)
+    ProblemDetail handlePasswordConfirmationFailed(PasswordConfirmationFailedException exception, HttpServletRequest request) {
+        return problem(HttpStatus.UNAUTHORIZED, "Password confirmation failed", "The password confirmation is incorrect.", request);
+    }
+
     @ExceptionHandler(TooManyRequestsException.class)
     ResponseEntity<ProblemDetail> handleTooManyRequests(TooManyRequestsException exception, HttpServletRequest request) {
         ProblemDetail detail = problem(HttpStatus.TOO_MANY_REQUESTS, "Too many requests",
@@ -63,6 +71,14 @@ public class ApiExceptionHandler {
     @ExceptionHandler(DuplicateWorkplaceCaseSlugException.class)
     ProblemDetail handleDuplicateCaseSlug(DuplicateWorkplaceCaseSlugException exception, HttpServletRequest request) {
         return problem(HttpStatus.CONFLICT, "Workplace case slug already exists", exception.getMessage(), request);
+    }
+
+    @ExceptionHandler({BookmarkListLimitException.class, DuplicateBookmarkException.class})
+    ProblemDetail handleBookmarkConflict(RuntimeException exception, HttpServletRequest request) {
+        String detail = exception instanceof BookmarkListLimitException
+                ? "The maximum number of bookmark lists has been reached."
+                : "This question is already in the bookmark list.";
+        return problem(HttpStatus.CONFLICT, "Bookmark conflict", detail, request);
     }
 
     @ExceptionHandler(ResourceNotFoundException.class)
