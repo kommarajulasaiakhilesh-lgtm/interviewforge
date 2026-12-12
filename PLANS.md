@@ -201,48 +201,171 @@ The first Phase 20 increment is the Flyway-backed exercise catalog and owner-sco
 
 ## Phase 22 acceptance checklist — Account security and data lifecycle (planning only)
 
+Planning defaults in this checklist follow the user's recommendations. No Phase 22 implementation is authorized by this plan update.
+
 - [ ] **Application-level login and registration throttling**
-  - API contract: Preserve `POST /api/v1/auth/login` and `POST /api/v1/auth/register`; return a generic `429 Too Many Requests` response and `Retry-After` when a configured limit is reached. Do not reveal whether an email is registered. Limits and windows come from external configuration, never hard-coded secrets.
-  - Flyway: No migration if throttling is process-local. If shared/persistent counters are selected, add a Flyway migration for their bounded, expiring state; never use Hibernate schema generation.
-  - Tests: Cover threshold, reset/window expiry, generic error response, and limits for both endpoints. Verify configuration validation and ensure tests cannot send real email or expose credentials.
-  - Documentation: Explain configuration, scope (single instance or shared), defaults, response headers, and operational limits.
+  - API contract: Keep `POST /api/v1/auth/login` and `POST /api/v1/auth/register`. Limit failed login attempts to 5 per 15 minutes per normalized email and 20 per 15 minutes per client IP; limit registration to 5 per hour per IP. Return `429 Too Many Requests`, a generic message, and `Retry-After` when limited. Login errors never reveal whether the email exists. Wrong-current-password attempts from password changes count against login throttling and return a generic error.
+  - Client IP: Use the socket's remote address by default. Honor forwarded client-IP headers only when the immediate proxy is explicitly trusted through configuration; reject/ignore untrusted forwarded values.
+  - Configuration: Make limits/windows configurable via environment-backed application properties, with no secrets or credentials in source. Use in-memory counters for the planned single-instance deployment. Document restart resets and that state is not shared across instances; continue recommending edge rate limits.
+  - Flyway: No migration for in-memory counters. If implementation changes to shared/persistent counters, add a Flyway migration before enabling it; Hibernate stays `validate`.
+  - Tests: Verify email/IP limits, registration IP limit, window expiry, `Retry-After`, generic responses, wrong-password accounting, trusted/untrusted proxy behavior, and configurable values. Do not log credentials or tokens.
+  - Documentation: Update `docs/api.md` and `docs/security.md` with limits, configuration, error contract, trusted-proxy behavior, single-instance limits, and edge-throttling recommendation.
 
 - [ ] **Expired and revoked session cleanup**
-  - API contract: No public endpoint; cleanup runs as an internal scheduled task or explicit maintenance command and never changes the per-request rejection of expired/revoked sessions.
-  - Flyway: Add indexes or other schema changes only when query plans/retention design require them; use a Flyway migration. Keep session data owned by its account with an appropriate foreign key.
-  - Tests: With a controllable clock and PostgreSQL, verify expired and revoked sessions are removed according to the selected retention policy while active sessions remain valid.
-  - Documentation: State cleanup schedule, retention period, operational invocation/monitoring, and how cleanup interacts with account export/deletion.
+  - API contract: No public cleanup endpoint. A scheduled internal job deletes expired or revoked sessions only after the configured retention period; default retention is 7 days. Authentication continues to reject any expired or revoked token immediately, regardless of cleanup timing.
+  - Flyway: Add a Flyway index on session expiry/revocation columns if needed for bounded cleanup. Do not change schema outside migrations or Hibernate `validate`.
+  - Tests: Use a controllable clock and PostgreSQL to test the exact retention boundary, idempotent repeated runs, deletion of expired/revoked sessions after retention, and preservation of active sessions.
+  - Documentation: Record retention, cleanup schedule, operational behavior, and that logs include counts only and never raw tokens or token digests.
 
 - [ ] **Password change and session revocation**
-  - API contract: Add authenticated `PUT /api/v1/users/me/password` accepting `currentPassword` and validated `newPassword`; return `204` on success and a sanitized validation/authentication error otherwise. Revoke the user's other sessions after a successful change; the behavior of the current session is an open decision.
-  - Flyway: No migration expected if the existing password hash and session tables suffice. Any added password-change metadata requires a Flyway migration.
-  - Tests: Verify current-password checking, new-password validation, successful login with the new password, rejection of the old password, and revocation of the intended sessions.
-  - Documentation: Document the request, status/errors, password rules, and which sessions remain active.
+  - API contract: Add authenticated `POST /api/v1/users/me/password` with `currentPassword` and `newPassword`; require current-password confirmation and existing rules (at least 12 characters and no more than BCrypt's 72-byte input limit). Return `204` on success and sanitized errors. On success revoke every other session and keep the caller's current session. Wrong current password returns a generic error and counts toward login throttling.
+  - Flyway: No migration expected if existing password and session fields suffice. Any new persisted security metadata must be added via Flyway.
+  - Tests: Cover correct/wrong current password, too-short and over-limit passwords, old-password rejection/new-password success, current-session validity, revocation of other sessions, and throttle accounting for failed current-password checks.
+  - Documentation: Update `docs/api.md` and `docs/security.md` with request/response, validation, generic errors, and session behavior.
 
 - [ ] **Account deletion and user-owned data export**
-  - API contract: Add authenticated `DELETE /api/v1/users/me` and `GET /api/v1/users/me/export`. Deletion can affect only the caller's account and owner-scoped data. Export returns only that caller's data in a documented, versioned format; it must exclude password hashes, bearer tokens, and other users' records.
-  - Flyway: Audit every account-owned table and add/repair foreign keys and deletion behavior through Flyway. Include new export metadata/schema only if required by the chosen export design. Hibernate remains `validate`.
-  - Tests: Use PostgreSQL to verify owner isolation, completeness of export for each supported domain, absence of secrets/other users' data, and deletion behavior across all owner-scoped tables. Verify sessions stop authenticating after deletion.
-  - Documentation: Specify hard/soft deletion behavior, retention and backup limits, export format/version/content, deletion response, and recovery limitations.
+  - API contract: Add authenticated `GET /api/v1/users/me/export` returning only the caller's data as versioned JSON; export does not require password re-authentication. Include profile, weekly goals, reminder preferences/reminders, practice and mock-interview history, STAR stories, and any bookmarks/reports once those domains exist. Exclude password hashes, raw tokens, token digests, and other users' records. Add authenticated `DELETE /api/v1/users/me` requiring password confirmation; return a documented success status, hard-delete the account and all owner-scoped rows, and revoke all its sessions.
+  - Ownership registry: Maintain a registry/checklist for every table with a foreign key to `user_accounts`. Every such table must declare deletion behavior and export disposition (included, or explicitly excluded as sensitive/internal, such as auth sessions). A completeness test must fail when a user-owned table is absent from the registry or a required owned-data table is missing from deletion/export coverage.
+  - Shared data: Preserve shared admin-authored/catalog content. Delete owner-authored reports and notes with the account; any anonymization exception must be explicitly justified and documented per table.
+  - Flyway: Audit all current owner-scoped tables, add/repair cascade foreign keys and supporting indexes through Flyway, and keep Hibernate `ddl-auto=validate`. Update schema/migrations as required by the export/deletion design.
+  - Tests: PostgreSQL integration tests cover password confirmation, full cascade/deletion completeness, export completeness and secret exclusion, owner isolation, preservation of another user's data and shared content, session invalidation, and the registry/completeness rule.
+  - Documentation: Update `docs/api.md`, `docs/security.md`, and `docs/database.md` with JSON schema/version, owned-table inventory, deletion/cascade behavior, shared-content rules, and backup/retention limitations.
 
 - [ ] **Trusted administrator provisioning (not a public endpoint)**
-  - API contract: Do not add a public registration role field or public role-promotion route. Define a trusted offline/deployment-only provisioning workflow; if an authenticated admin API is later selected, explicitly scope it to existing admins and require audited authorization.
-  - Flyway: No migration expected while the existing role model suffices. Any audit/provisioning record or constraint requires a Flyway migration.
-  - Tests: Verify public registration always creates `STUDENT`, clients cannot self-select `ADMIN`, and only the approved trusted workflow can provision an admin account.
-  - Documentation: Describe approved operator access, audit trail, initial bootstrap/recovery procedure, and secret handling without embedding credentials in source.
+  - API contract: No public endpoint can create or promote an admin; registration always assigns `STUDENT`. Use a one-time startup bootstrap controlled by environment variables. It is disabled by default and creates the initial admin only when no admin exists; once an admin exists, subsequent startups do nothing even if bootstrap variables remain configured.
+  - Flyway: No migration expected with the existing role model. Add audit/provisioning schema only via Flyway if required by the final security design.
+  - Tests: Verify normal registration cannot select/promote `ADMIN`, bootstrap creates an admin only when enabled and none exists, repeated startup is a no-op once an admin exists, and authorization tests continue to pass. Verify secrets are never logged.
+  - Documentation: Update `docs/security.md` with the one-time bootstrap procedure, required environment variables, safe removal of bootstrap variables, admin rotation/removal, and recovery guidance. Do not store bootstrap secrets in source or committed example values.
 
 - [ ] **Ongoing deletion/export coverage rule**
-  - API contract: Every later phase that adds user-owned data must include that data in `DELETE /api/v1/users/me` and `GET /api/v1/users/me/export`, or explicitly document why it is excluded.
-  - Flyway: New owner-scoped tables must declare their ownership and deletion foreign keys in a Flyway migration; update any export registry/schema version when export shape changes.
-  - Tests: Add each new owner-scoped table to deletion and export regression tests in the same phase; a completeness check must fail if a registered owned-data domain is missing either behavior.
-  - Documentation: Update the ownership/deletion/export inventory and API export schema with every later phase.
+  - API contract: Every later phase that adds user-owned data must register it in account deletion and JSON export, or explicitly classify it as sensitive/internal and exclude it from export with a documented reason.
+  - Flyway: New owner-scoped tables must identify their owner foreign key and deletion behavior in the migration; update the export/deletion registry whenever the schema changes.
+  - Tests: Every phase adding owner data updates the registry/completeness test and verifies its new tables participate in deletion and export.
+  - Documentation: Update `docs/database.md`, `docs/api.md`, and `docs/security.md` with ownership/export/deletion changes in the same phase.
 
-### Open decisions before Phase 22 implementation
+### Planning defaults and remaining decisions
 
-- What request limits and time windows should apply to login and registration, and should throttling be per process, per IP, per normalized account identifier, or shared across instances?
-- How long should expired and revoked session records be retained, and how often should cleanup run?
-- Should account deletion be hard deletion or soft deletion, and what retention exceptions apply to backups or legal records?
-- Should export be synchronous JSON or an archive, which domains are included, and should downloads expire?
-- After password change, should the current session remain active or should all sessions be revoked?
-- Should admin provisioning use a one-time deployment command, a restricted operator tool, or an authenticated admin workflow with audit logging?
-- Do account deletion or throttle counters require schema changes after these choices are made?
+- Adopt the proposed throttle defaults (5 failed logins/15 minutes/email, 20/15 minutes/IP, 5 registrations/hour/IP), 7-day dead-session retention, in-memory single-instance counters, hard deletion, JSON export, and password confirmation for deletion/password change but not export.
+- Use one-time environment-backed admin bootstrap, disabled by default and inert once an admin exists; no public admin provisioning endpoint.
+- Before implementation, choose the cleanup job interval and exact trusted-proxy configuration format. Confirm backup retention/erasure limitations and any per-table anonymization exception for user-authored content.
+
+## Later-phase ownership rule
+
+Phases 23, 24, and 26 add learner-owned records. Do not implement their persistence until Phase 22 has implemented the account deletion/export registry. Every new user-owned table must be registered in the same phase with its deletion behavior and JSON export inclusion/exclusion. Keep shared admin-authored content outside account deletion.
+
+## Phase 23 acceptance checklist — Learner study tools (planned)
+
+Implement one numbered item per commit, run `mvn test` after each item, update API/database/progress docs in the same commit, and push each completed commit to `main`.
+
+- [ ] **Bookmark lists**
+  - API contract: Authenticated owner-only API to create, rename, list, read, and delete named lists; add/remove published questions; keep an optional private note per list/question bookmark. Return DTOs only. Enforce a maximum number of lists per owner and a maximum note length. Reject attempts to add unpublished or archived questions; never leak private notes to another owner or admin report views.
+  - Flyway: Add list and bookmark tables, owner/question foreign keys, uniqueness constraints for a question within a list, and feed indexes. User-owned tables use account cascades and are registered with Phase 22 export/deletion.
+  - Tests: Cover owner isolation, list and note limits, duplicate handling, add/remove behavior, and unpublished/archived question handling.
+  - Documentation: Document endpoint shapes, limits, private-note behavior, migrations, and ownership/export/deletion registration in `docs/api.md`, `docs/database.md`, and `docs/progress.md`.
+
+- [ ] **Question reports**
+  - API contract: Authenticated learners can report a published question as `WRONG`, `UNCLEAR`, `OUTDATED`, or `OTHER`, with a validated reason. An owner can list and read only their own reports. Allow at most one open report per user/question; reject a second open report with a conflict response. Admin review can transition `OPEN` to `RESOLVED` or `DISMISSED`, add a review note, and optionally unpublish the question as an explicit action.
+  - Flyway: Add the report table, owner/question/reviewer references, status and reason constraints, indexes, and a database-enforced uniqueness rule for open reports per owner/question. Register user-owned report data with Phase 22 deletion/export; admin-authored review notes need a documented deletion/anonymization disposition.
+  - Tests: Cover owner isolation, duplicate-open-report rejection, report state transitions, admin-only review, and reports against unpublished/archived questions.
+  - Documentation: Document learner/admin APIs, state transitions, optional unpublish behavior, report privacy, migration, and data ownership in `docs/api.md`, `docs/database.md`, and `docs/progress.md`.
+
+- [ ] **Admin review queue**
+  - API contract: Admin-only paginated queue with status/reason filters and deterministic ordering. Admins resolve or dismiss reports with a note; unpublishing is optional and explicit. Learners never read the admin queue or another learner's report.
+  - Flyway: Reuse the report table unless a separately audited review-history table is required; any schema change uses Flyway. If review history is persisted, define account deletion/export treatment for user-authored notes.
+  - Tests: Verify admin-only access, filters/pagination, valid and invalid transitions, notes, explicit unpublish action, and that unrelated published questions remain unchanged.
+  - Documentation: Explain permissions, filters, transition responses, and unpublish semantics in the same docs updated for reports.
+
+## Phase 24 acceptance checklist — Interview and application tracker (planned)
+
+Implement each numbered item as a separate commit, run `mvn test` after each, update `docs/api.md`, `docs/database.md`, and `docs/progress.md` in the same commits, then push to `main`.
+
+- [ ] **Applications**
+  - API contract: Owner-only CRUD for applications with free-text company and role title, optional links to catalog company/role, optional source URL plus retrieval date under Phase 18 validation rules, stage (`APPLIED`, `SCREEN`, `TECHNICAL`, `ONSITE`, `OFFER`, `REJECTED`, `WITHDRAWN`), dates, notes, and outcome. Never claim a vacancy is open.
+  - Flyway: Add the application table, owner and optional catalog references, stage/date constraints, and owner/stage indexes. Register the owner table with Phase 22 export/deletion.
+  - Tests: Cover owner isolation, field and source pairing/validation, bounds, allowed catalog associations, and input limits.
+  - Documentation: Document CRUD DTOs, source freshness, stage values, migration, and privacy.
+
+- [ ] **Stage history and transitions**
+  - API contract: Stage changes create immutable timestamped history entries and follow a documented transition policy; clients cannot rewrite history directly.
+  - Flyway: Add stage-history table and constraints/indexes with owner/application references; register it with Phase 22 export/deletion.
+  - Tests: Cover valid/invalid transitions, timestamp ordering, owner scoping, and history immutability.
+  - Documentation: Specify transition rules, history response shape, and migration.
+
+- [ ] **Interview log per application**
+  - API contract: Owner-only interview records include date, round type, free-text questions asked optionally linked to question-bank entries, and a self-reflection note.
+  - Flyway: Add interview-log and asked-question tables or an equivalent normalized structure, with cascades and indexes; register all user-owned rows with Phase 22 export/deletion.
+  - Tests: Cover owner isolation, date/type/note limits, optional question links, and export/deletion registration.
+  - Documentation: Describe interview log contract, private text handling, and relationships.
+
+- [ ] **Application interview reminders**
+  - API contract: Link scheduled application interview dates to the Phase 21 in-app reminder system and avoid duplicate reminders. Changes/cancellation must not leave an incorrect active reminder.
+  - Flyway: Reuse `in_app_reminders` and its dedupe key where possible; add schema only through Flyway when a stable application/interview reference is needed. Register any new owner-owned tables with Phase 22.
+  - Tests: Cover reminder generation, date changes, cancellation, owner isolation, and deduplication against existing Phase 21 reminders.
+  - Documentation: Document reminder lifecycle and how it composes with Phase 21 preferences/quiet hours.
+
+## Phase 25 acceptance checklist — Admin content tooling (planned)
+
+Implement one item per commit; run `mvn test`, update `docs/api.md`, `docs/database.md`, and `docs/progress.md`, then push each completed commit to `main`.
+
+- [ ] **Bulk question import**
+  - API contract: Admin-only JSON import first and CSV second. Validate topic, tags, difficulty, MCQ options/correct answer, explanation, and provenance. Dry-run returns row-level results and saves nothing. A real import is all-or-nothing in one transaction. Enforce request-size and row-count limits.
+  - Flyway: No schema change if imports create existing question records only; add any import audit schema with Flyway. Keep catalog content constraints and idempotency behavior documented.
+  - Tests: Cover validation errors, dry-run non-persistence, full rollback on one invalid row, size/row limits, and admin-only access.
+  - Documentation: Provide JSON/CSV formats, row error schema, limits, transaction behavior, and provenance rules.
+
+- [ ] **Aggregated content analytics**
+  - API contract: Admin-only aggregate reports for most-missed questions, accuracy by labeled difficulty, topics with thin published inventory, and roles with too few published TEXT prompts or MCQs. Return aggregates only; do not include learner identity or personal data.
+  - Flyway: No migration unless measured query needs justify indexes/materialized data; use Flyway for any changes.
+  - Tests: Validate aggregates on known seeded/fixture data, zero-attempt handling, absence of personal fields, and admin-only access.
+  - Documentation: Define metric formulas, thresholds for “thin” inventory, data freshness, privacy boundaries, and response fields.
+
+## Phase 26a acceptance checklist — STAR coverage and interviewer questions (planned)
+
+Implement one item per commit, run `mvn test` after each, update API/database/progress docs in the same commit, and push each completed commit to `main`.
+
+- [ ] **STAR coverage map**
+  - API contract: Owner-scoped, read-only summary from the learner's own stories: competencies with no linked story and stories linked to multiple competencies.
+  - Flyway: No new table expected; any new user-owned persistence must be registered with Phase 22 via Flyway and added to deletion/export.
+  - Tests: Cover mapping calculations, empty story/competency cases, and owner isolation.
+  - Documentation: Explain coverage criteria, response DTO, and that story presence is not a skill/hiring assessment.
+
+- [ ] **Curated questions to ask the interviewer**
+  - API contract: Admin-managed per-role/per-stage questions support draft, published, and archived states. Learners maintain an owner-only personal shortlist with validated limits.
+  - Flyway: Add curated question and shortlist tables/links with role/stage constraints. Register learner-owned shortlist rows with Phase 22 export/deletion; shared admin-authored catalog data is preserved.
+  - Tests: Cover admin-only curation, publication/archive visibility, shortlist limits, role/stage filtering, and owner isolation.
+  - Documentation: Document authoring/read/shortlist APIs, lifecycle, limits, migration, and shared-versus-owner data behavior.
+
+## Phase 26b acceptance checklist — Trade-off journal and constraint drills (planned)
+
+Implement one item per commit, run `mvn test` after each, update API/database/progress docs in the same commit, and push each completed commit to `main`.
+
+- [ ] **Decision trade-off journal**
+  - API contract: After a workplace-case session, the learner can save and review their assumptions, priorities, and evidence that would change their decision. Journal records are private and linked to an owned session.
+  - Flyway: Add journal schema with an owner/session foreign key and indexes; register it with Phase 22 export/deletion.
+  - Tests: Cover owner isolation, session ownership/linkage, validation limits, create/read/update/delete behavior, and export/deletion registration.
+  - Documentation: Describe private reflection content, ownership, API, and migration.
+
+- [ ] **Authored constraint-change drills**
+  - API contract: Let a learner replay an authored workplace case with validated labeled variations such as scale, cost, security, team size, or time. Variations are authored content, not generated. Reuse the case engine and immutable session graph/snapshot behavior.
+  - Flyway: Add variation schema or snapshots only through Flyway. Register any learner-owned variant/session data with Phase 22; shared authored variations are not deleted with a learner.
+  - Tests: Cover variation validation with existing graph rules, session snapshot behavior, and owner scoping.
+  - Documentation: Explain variation authoring, labels, graph validation, and how replay changes are stored.
+
+## Phase 27 acceptance checklist — Security-focused tracks (planned)
+
+Implement as original authored catalog content through Flyway migrations, validate the content, and run `mvn test` after each commit. Update the relevant docs, report passed/skipped test counts honestly, push completed commits to `main`, and report hashes.
+
+- [ ] Add SOC triage, AppSec code review, and IAM design topics/skills mapped to existing security roles through original, editorially attributed Flyway seed migrations.
+- [ ] Add original MCQs for each track with explanations, theory, workplace examples, and misconception notes; add at least five TEXT prompts per new topic with criteria and follow-ups.
+- [ ] Add at least two original branching workplace cases per track and validate them with the existing graph rules.
+- [ ] Tests verify each security role has adequate published prompts and every new case passes graph validation; do not copy question or case text from other sites.
+
+## Phase 28 acceptance checklist — Progress summary (planned)
+
+After implementation, run `mvn test`, update `docs/api.md` and `docs/progress.md`, report passed/skipped counts, push to `main`, and report the commit hash.
+
+- [ ] **Read-only learner progress summary**
+  - API contract: Add `GET /api/v1/users/me/progress-summary`, aggregating only the caller's existing readiness, strengths/gaps, weekly activity and goal progress, and application-stage counts. Explain the calculation criteria in the DTO. Return JSON; printing is a frontend concern.
+  - Flyway: No new tables expected. If persistence is added, use Flyway and register every user-owned table with Phase 22 export/deletion.
+  - Tests: Cover owner isolation, empty-history behavior, aggregation correctness, and that no cross-user values are included.
+  - Documentation: Update `docs/api.md` and `docs/progress.md` with formulas, field meanings, and data-coverage limitations.

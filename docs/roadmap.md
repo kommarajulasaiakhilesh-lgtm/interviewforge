@@ -18,7 +18,14 @@ This roadmap reflects the current repository state. “Implemented” describes 
 | 19 | Voice mock interviews | Backend and frontend flows implemented; speech recognition runs in the browser and only consented transcript text is sent to the API |
 | 20 | Coding practice | Challenge catalog and timed sessions implemented. Submission, isolated execution, and results are not implemented; deferred until a safe external runner is selected |
 | 21 | Weekly goals and in-app reminders | Backend implemented. Focused unit tests pass and PostgreSQL integration tests are added. Fresh live migration/schema/API verification is pending PostgreSQL availability; Lovable UI is pending |
-| 22 | Account security and data lifecycle | Planned: application-level throttling for login and registration, expired/revoked session cleanup, password change with revocation of other sessions, account deletion with cascade, user-owned data export, and trusted admin provisioning outside a public endpoint |
+| 22 | Account security and data lifecycle | Planned: configurable in-memory throttling, session cleanup, password change, hard account deletion, JSON data export, and one-time environment-backed admin bootstrap; detailed checklist in `PLANS.md` |
+| 23 | Learner study tools | Planned: private bookmark lists, question reports, and admin review queue |
+| 24 | Interview and application tracker | Planned: applications, stage history, interview logs, and deduplicated Phase 21 reminders |
+| 25 | Admin content tooling | Planned: validated bulk question imports and privacy-preserving aggregated content analytics |
+| 26a | STAR coverage and interviewer questions | Planned: owner-scoped story coverage map, curated questions, and personal shortlists |
+| 26b | Trade-off journal and constraint drills | Planned: private case reflections and authored constraint variations |
+| 27 | Security-focused tracks | Planned: original SOC triage, AppSec, and IAM question/case content |
+| 28 | Progress summary | Planned: owner-only read-only summary of existing readiness, practice, goals, and application data |
 
 ## Phase 21 closeout checklist
 

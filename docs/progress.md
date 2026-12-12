@@ -7,6 +7,7 @@
 - Phase 21 live closeout remains pending: with PostgreSQL available, apply/check Flyway through V23, confirm Hibernate schema validation, and run the authenticated goal/reminder flow. Do not describe the live check as passed until those steps run.
 - Phase 20 remains partial: challenge catalog and timed sessions exist; isolated submissions/results are deferred. Phase 21's Lovable UI is also pending, consistent with the backend-first plan.
 - Phase 22 is planned, not started: login/register throttling, expired/revoked session cleanup, password change with other-session revocation, account deletion and data cascade, user-owned data export, and private admin provisioning.
+- Later phases queued, not started: Phase 23 learner bookmarks/question reports/admin review; Phase 24 application tracker and interview logs/reminders; Phase 25 admin bulk question import and aggregate content analytics; Phases 26a/26b STAR coverage/interviewer shortlists and case trade-off journals/constraint drills; Phase 27 original security-role content; Phase 28 owner-scoped progress summary. Phases adding learner-owned data must wait for the Phase 22 export/deletion registry and register every new user-owned table.
 - Keep the unrelated untracked files named “Copy” untouched. Commit and push only intentional project files after verification.
 
 ## Product and ownership
